@@ -11,6 +11,9 @@ https://erdalbirinci.github.io/Finnish-Academy/
 GitHub Pages yalnızca statik dosyaları çalıştırır. Bu nedenle AI öğretmen ve
 yönetici içerik sunucusu orada kapalıdır; uygulama paketlenen içerikle çalışır.
 
+Yayın otomatiktir: `main` dalına her push'ta `.github/workflows/deploy-pages.yml`
+siteyi derler ve GitHub Pages'e gönderir. Ayrı bir yayın dalı yoktur.
+
 ## Hızlı başlangıç
 
 ```bash
