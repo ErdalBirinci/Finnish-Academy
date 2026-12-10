@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="Finnish Academy">
+  <rect width="192" height="192" rx="42" fill="#0f4d86"/>
+  <text x="96" y="112" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="76" font-weight="800" fill="#ffffff" text-anchor="middle">FA</text>
+  <rect x="58" y="132" width="76" height="6" rx="3" fill="#ffffff" opacity="0.9"/>
+</svg>

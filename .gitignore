@@ -1,0 +1,11 @@
+node_modules
+dist
+.env
+.env.local
+.tmp-*
+*.log
+.DS_Store
+.freebuff
+tsconfig.tsbuildinfo
+# Yonetici panelinden kaydedilen yerel icerik duzenlemeleri (kisisel veri)
+data/content-overrides.json

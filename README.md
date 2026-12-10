@@ -1,0 +1,147 @@
+# Finnish Academy
+
+Türkçe konuşanlar için Fince öğrenme ve Finlandiya toplumu hazırlık platformu.
+A0'dan C2'ye dilbilgisi, kelime, dinleme, okuma, konuşma, yazma, YKI denemeleri ve
+vatandaşlık bilgisi tek uygulamada.
+
+## Canlı demo
+
+https://erdalbirinci.github.io/Finnish-Academy/
+
+GitHub Pages yalnızca statik dosyaları çalıştırır. Bu nedenle AI öğretmen ve
+yönetici içerik sunucusu orada kapalıdır; uygulama paketlenen içerikle çalışır.
+
+## Hızlı başlangıç
+
+```bash
+npm install
+npm run dev        # http://127.0.0.1:5173
+```
+
+Üretim:
+
+```bash
+npm run build      # dist/
+npm run server     # http://127.0.0.1:8787 (statik dosyalar + /api/tutor)
+```
+
+Demo hesaplar (ilk açılışta otomatik oluşturulur):
+
+| Rol | E-posta | Şifre |
+| --- | --- | --- |
+| Öğrenci | demo@finnishacademy.fi | demo1234 |
+| Yönetici | admin@finnishacademy.fi | admin1234 |
+
+> Tarayıcı `crypto.subtle` kullandığı için uygulamayı `127.0.0.1` veya `localhost`
+> üzerinden açın. LAN IP'si ile açıldığında hesap oluşturma çalışmaz.
+
+## İçerik envanteri
+
+`npm run validate` ile doğrulanır (0 hata):
+
+| Modül | Adet |
+| --- | --- |
+| Dilbilgisi dersi | 42 (252 alıştırma) |
+| Kelime | 480 / 30 konu |
+| Dinleme | 26 kayıt (130 soru) |
+| Okuma | 26 metin (130 soru) |
+| Konuşma senaryosu | 24 (148 tur) |
+| Yazma görevi | 22 (model cevaplı) |
+| YKI denemesi | 3 (80 görev, 4 beceri) |
+| Vatandaşlık konusu | 30 |
+| Vatandaşlık sorusu | 1014 (500 elle yazılmış + 514 konu içeriğinden üretilen) |
+| Başarı (rozet) | 12 |
+
+Tüm eğitim içeriği `src/data/*.ts` dosyalarında, uygulama mantığından ayrı tutulur
+ve `src/types.ts` sözleşmesine uyar. Yeni ders eklemek için veri dosyasına kayıt
+eklemek yeterlidir; React bileşeni değiştirilmez.
+
+## Mimari
+
+```
+src/
+  types.ts            # içerik ve kullanıcı verisi sözleşmesi
+  data/               # ders, kelime, sınav, vatandaşlık içeriği
+  lib/
+    storage.ts        # hesap + ilerleme deposu (localStorage adaptörü), PBKDF2 hash
+    store.tsx         # React context: oturum, XP, seri, rozet, ilerleme
+    srs.ts            # Leitner aralıklı tekrar, benzerlik, karıştırma
+    writing.ts        # kural tabanlı yazma analizi (AI değil)
+    tutor.ts          # AI istemcisi (/api/tutor)
+    speech.ts         # tarayıcı TTS (fi-FI) ve STT sarmalayıcıları
+    stats.ts          # puan, öneri, zayıf alan hesapları
+  components/         # Layout, Quiz, AudioPlayer, UI kit
+  pages/              # 14 ekran
+server/index.mjs      # statik sunucu + AI proxy (anahtar yalnızca sunucuda)
+supabase/schema.sql   # sunucu tarafına taşımak için PostgreSQL şeması + RLS
+```
+
+### AI öğretmen
+
+Anahtar istemciye gömülmez. Sunucuda ayarlanır:
+
+```bash
+cp .env.example .env      # AI_API_KEY, AI_BASE_URL, AI_MODEL
+npm run build && npm run server
+```
+
+`AI_API_KEY` yoksa `/api/tutor` 503 döner ve arayüz bunu açıkça söyler; sahte AI
+cevabı üretilmez. Öğretmen sayfasındaki çevrimdışı rehber, gerçek ders içeriğinde
+arama yapar ve AI olmadığını belirtir.
+
+### Konuşma ve telaffuz
+
+- Sesli okuma: tarayıcının `speechSynthesis` API'si, `fi-FI` ses paketi.
+  Paket yoksa arayüz uyarı gösterir ve hız 0.65x'e alınabilir.
+- Konuşma tanıma: `SpeechRecognition`, `fi-FI`. Üretilen metin örnek cevapla
+  karşılaştırılır ve **tahmini benzerlik** puanı verilir. Bu puan telaffuzun
+  resmî değerlendirmesi değildir; arayüz bunu her yerde belirtir.
+
+### Veri ve gizlilik
+
+- Hesaplar ve ilerleme bu cihazda (localStorage) saklanır. Şifreler
+  PBKDF2-SHA256 (120.000 tur, kullanıcıya özel tuz) ile özetlenir.
+- Ayarlar sayfasından JSON dışa aktarma, ilerleme sıfırlama ve hesap silme yapılır.
+- Kullanıcı kayıtları başka kullanıcılara gösterilmez; yönetici paneli yalnızca
+  ad/e-posta/rol listesini gösterir.
+- Sunucu tarafı kurulum için `supabase/schema.sql` hazırdır (RLS politikalarıyla).
+  Uygulama şu anda bu şemaya bağlı değildir; `lib/storage.ts` adaptör katmanıdır.
+
+## Testler
+
+```bash
+npm run validate   # içerik bütünlüğü: id tekilliği, cevap/seçenek tutarlılığı, sayılar
+npm run build      # TypeScript + üretim derlemesi
+```
+
+Birim testleri: `npm test` (Vitest). Yedek doğrulama, seri dondurma ve hata
+zamanlaması test edilir. Tarayıcı uçtan uca testi yoktur.
+
+## Bilinen sınırlar
+
+- Yönetici paneli içerik envanteri ve soru bankası denetimi sunar; tarayıcı içinden
+  ders düzenleme/yayın durumu (taslak → inceleme → yayın) henüz yoktur. İçerik
+  kaynak dosyada düzenlenip yeniden derlenir.
+- Dinleme içeriği açık lisanslı gerçek kayıtlardır. Bir kayıtta (Satakauno) satır
+  zamanlaması yoktur; oynatıcı, dikte ve gölgeleme bunu Türkçe açıklar.
+- Vatandaşlık soruları, elle yazılmış 30 konunun doğrulanmış terim ve ana
+  bilgilerinden üretilir; resmî sınav sorusu değildir.
+- YKI denemeleri özgün alıştırmalardır; resmî YKI materyali kopyalanmamıştır.
+- Fince içeriğin yayın öncesi ana dili konuşuru son okuması önerilir.
+
+## Resmî kaynaklar
+
+Finlandiya ve YKI bilgileri 2026-12 tarihinde gözden geçirilmiştir. Ücret, süre ve
+koşullar değişebilir; her zaman resmî kaynağı doğrulayın:
+
+- Migri — https://migri.fi
+- OPH / YKI — https://www.oph.fi
+- Kela — https://www.kela.fi
+- DVV — https://dvv.fi
+- Vero — https://www.vero.fi
+- InfoFinland — https://www.infofinland.fi
+- Suomi.fi — https://www.suomi.fi
+- Finlex — https://www.finlex.fi
+
+Finlandiya'da vatandaşlık için genel bir bilgi sınavı yoktur; dil yeterliliği ayrı
+bir koşuldur. Platform bu konuda resmî bilgi veya garanti vermez.
