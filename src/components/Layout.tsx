@@ -19,6 +19,7 @@ import {
   MessageCircle,
   Mic,
   PenLine,
+  Puzzle,
   Search,
   Settings,
   Shield,
@@ -37,6 +38,7 @@ const nav = [
   { to: '/yol', label: 'Öğrenme Yolum', icon: Map },
   { to: '/dilbilgisi', label: 'Dilbilgisi Akademisi', icon: BookOpen },
   { to: '/hal-ekleri', label: 'Hâl Ekleri Atölyesi', icon: Layers },
+  { to: '/hallinnat', label: 'Hâl Alıştırmaları', icon: Puzzle },
   { to: '/kelime', label: 'Kelime Akademisi', icon: Languages },
   { to: '/konusma', label: 'Konuşma Akademisi', icon: Mic },
   { to: '/puhekieli', label: 'Konuşma Dili (Puhekieli)', icon: MessageCircle },
@@ -153,11 +155,11 @@ export function Layout() {
     <div className="min-h-screen bg-snow">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-finland-700 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+        className="no-print sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-finland-700 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
       >
         İçeriğe geç
       </a>
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r border-frost bg-white/90 px-4 lg:flex">
+      <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r border-frost bg-white/90 px-4 lg:flex">
         <div className="flex h-16 items-center gap-2 border-b border-frost">
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-finland-700 font-black text-white">FA</span>
           <div>
@@ -173,7 +175,7 @@ export function Layout() {
       </aside>
 
       {open && (
-        <div className="fixed inset-0 z-40 lg:hidden">
+        <div className="no-print fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-finland-950/40" onClick={() => setOpen(false)} />
           <div className="absolute inset-y-0 left-0 flex w-[min(18rem,85vw)] flex-col overflow-y-auto overscroll-contain bg-white px-4 pb-5">
             <div className="flex h-16 items-center justify-between border-b border-frost">
@@ -188,8 +190,8 @@ export function Layout() {
         </div>
       )}
 
-      <div className="lg:pl-72">
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-frost bg-white/85 px-4 backdrop-blur sm:px-6">
+      <div className="lg:pl-72 print:pl-0">
+        <header className="no-print sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-frost bg-white/85 px-4 backdrop-blur sm:px-6">
           <button className="lg:hidden" onClick={() => setOpen(true)} aria-label="Menüyü aç">
             <Menu size={22} />
           </button>
@@ -215,13 +217,13 @@ export function Layout() {
             </span>
           </div>
         </header>
-        <main id="main" className="mx-auto w-full max-w-6xl px-4 py-6 pb-24 sm:px-6 sm:py-8 lg:pb-8">
+        <main id="main" className="mx-auto w-full max-w-6xl px-4 py-6 pb-24 sm:px-6 sm:py-8 lg:pb-8 print:max-w-none print:p-0">
           <Outlet />
         </main>
       </div>
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-frost bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+        className="no-print fixed inset-x-0 bottom-0 z-20 border-t border-frost bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
         aria-label="Hızlı menü"
       >
         <div className="mx-auto flex max-w-lg items-stretch">

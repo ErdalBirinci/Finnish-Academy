@@ -10,6 +10,7 @@ import DailySession from './pages/DailySession'
 import LearningPath from './pages/LearningPath'
 import Puhekieli from './pages/Puhekieli'
 import Cases from './pages/Cases'
+import CaseDrills from './pages/CaseDrills'
 import Grammar from './pages/Grammar'
 import GrammarLesson from './pages/GrammarLesson'
 import Vocabulary from './pages/Vocabulary'
@@ -55,6 +56,7 @@ export default function App() {
           <Route path="/dilbilgisi" element={<Grammar />} />
           <Route path="/dilbilgisi/:id" element={<GrammarLesson />} />
           <Route path="/hal-ekleri" element={<Cases />} />
+          <Route path="/hallinnat" element={<CaseDrills />} />
           <Route path="/kelime" element={<Vocabulary />} />
           <Route path="/dinleme" element={<Listening />} />
           <Route path="/telaffuz" element={<Pronunciation />} />

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { AlertTriangle, ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Lightbulb } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Lightbulb, Printer } from 'lucide-react'
 import { useContent } from '../lib/content'
 import { useAcademy } from '../lib/store'
 import { Quiz } from '../components/Quiz'
@@ -13,6 +13,7 @@ export default function GrammarLesson() {
   const { data, completeContent, recordMistake, recordMistakeItem } = useAcademy()
   const { lessons: grammarLessons, all } = useContent()
   const [tab, setTab] = useState<'ders' | 'alis' | 'ornek'>('ders')
+  const [printAnswers, setPrintAnswers] = useState(false)
 
   const lesson = useMemo(() => grammarLessons.find((l) => l.id === id), [grammarLessons, id])
   const index = useMemo(() => grammarLessons.findIndex((l) => l.id === id), [grammarLessons, id])
@@ -31,10 +32,74 @@ export default function GrammarLesson() {
   }
 
   const levelRoadmap = roadmapLevels.find((r) => r.level === lesson.level)
+  const printDate = new Date().toLocaleDateString('tr-TR')
+  const answerText = (answer: string | string[]) => (Array.isArray(answer) ? answer.join(' → ') : answer)
 
   return (
-    <div className="animate-soft-in">
-      <PageHeader
+    <>
+      {/* Yalnızca kâğıt çıktısında görünen çalışma kâğıdı. Cevaplar varsayılan olarak yoktur. */}
+      <section className="print-only print-sheet">
+        <div className="print-head">
+          <p className="print-brand">Finnish Academy</p>
+          <h1>{lesson.title}</h1>
+          <p className="print-meta">
+            {lesson.level} · {lesson.finnishTerm} · {printDate}
+          </p>
+          <p className="print-meta">Kaynak: Finnish Academy — Dilbilgisi Akademisi</p>
+          <p className="print-note">Öğrenci kâğıdında cevap anahtarı yoktur. Cevaplar öğretmen/öğrenci için ayrı verilir.</p>
+        </div>
+
+        <div>
+          <h2>Ders özeti</h2>
+          <p>{lesson.summary}</p>
+          {lesson.sections.map((section) => (
+            <div key={section.heading}>
+              <h3>{section.heading}</h3>
+              {section.body.split('\n\n').map((paragraph, i) => (
+                <p key={i}>{paragraph}</p>
+              ))}
+            </div>
+          ))}
+        </div>
+
+        <div>
+          <h2>Alıştırmalar ({lesson.exercises.length})</h2>
+          <ol>
+            {lesson.exercises.map((exercise, i) => (
+              <li key={exercise.id} className="print-exercise">
+                <p className="print-prompt">
+                  <strong>{i + 1}.</strong> {exercise.prompt}
+                </p>
+                {exercise.finnish && <p className="print-fi">{exercise.finnish}</p>}
+                {exercise.options && exercise.options.length > 0 && (
+                  <ol className="print-options">
+                    {exercise.options.map((option) => (
+                      <li key={option}>{option}</li>
+                    ))}
+                  </ol>
+                )}
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        {printAnswers && (
+          <div className="print-answer-key">
+            <h2>Cevap anahtarı</h2>
+            <ol>
+              {lesson.exercises.map((exercise) => (
+                <li key={exercise.id} className="print-exercise">
+                  <strong>{answerText(exercise.answer)}</strong>
+                  {exercise.explanation && <span className="print-explanation"> — {exercise.explanation}</span>}
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+      </section>
+
+      <div className="animate-soft-in no-print">
+        <PageHeader
         backTo="/dilbilgisi"
         kicker={`${lesson.level} · ${lesson.finnishTerm}`}
         title={lesson.title}
@@ -45,9 +110,33 @@ export default function GrammarLesson() {
             {result && <ScoreBadge score={result.score} total={result.total} />}
           </div>
         }
-      />
+        />
 
-      <div className="mb-4 flex flex-nowrap gap-1.5 overflow-x-auto rounded-xl border border-frost bg-white p-1.5 sm:flex-wrap">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-frost bg-white px-3 py-2">
+          <p className="text-xs text-slate-500">Çalışma kâğıdı: ders özeti ve alıştırmalar yazdırılır.</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-600" htmlFor="print-answers">
+              <input
+                id="print-answers"
+                type="checkbox"
+                className="h-4 w-4 rounded border-frost"
+                checked={printAnswers}
+                onChange={(event) => setPrintAnswers(event.target.checked)}
+              />
+              Cevapları da yazdır
+            </label>
+            <button
+              type="button"
+              className="btn-secondary text-xs"
+              onClick={() => window.print()}
+              aria-label={`${lesson.title} dersini yazdır`}
+            >
+              <Printer size={14} /> Yazdır
+            </button>
+          </div>
+        </div>
+
+        <div className="mb-4 flex flex-nowrap gap-1.5 overflow-x-auto rounded-xl border border-frost bg-white p-1.5 sm:flex-wrap">
         {[
           { id: 'ders', label: 'Ders anlatımı', icon: BookOpen },
           { id: 'ornek', label: 'Örnekler', icon: Lightbulb },
@@ -184,6 +273,7 @@ export default function GrammarLesson() {
           </Card>
         </aside>
       </div>
-    </div>
+      </div>
+    </>
   )
 }

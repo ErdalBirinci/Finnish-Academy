@@ -181,7 +181,10 @@ export interface CitizenTopic {
   content: { heading: string; body: string }[]
   terms: { fi: string; tr: string }[]
   keyFacts: string[]
-  sources?: { label: string; url: string; verified: string }[]
+  /** Resmi kaynak baglantilari; etiket Turkce, url https ile baslar. */
+  sources?: { label: string; url: string }[]
+  /** Konu metninin kaynakla son karsilastirildigi tarih (YYYY-MM-DD). Yoksa inceleme yapilmamistir. */
+  reviewedAt?: string
 }
 
 export interface CitizenQuestion {
@@ -351,6 +354,8 @@ export interface UserData {
   lastBackupAt?: string
   /** Seri dondurma hakkini en son kullandigi tarih (YYYY-MM-DD). */
   streakFreezeUsedAt?: string
+  /** YKI sinav tarihi (YYYY-MM-DD). Bos ise plan tarih belirlenmemis sayar. */
+  examDate?: string
   /** Tamamlanan gunluk oturumlar. */
   dailySessions?: DailySessionLog[]
 }

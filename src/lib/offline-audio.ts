@@ -25,6 +25,13 @@ export interface DownloadResult {
   ok: boolean
   bytes: number
   error?: string
+  /** Cihaz depolama alanı dolduğu için indirme durdu. */
+  quota?: boolean
+}
+
+export interface AudioCacheInfo {
+  cached: boolean
+  bytes: number
 }
 
 export async function downloadAudio(src: string): Promise<DownloadResult> {
@@ -47,8 +54,41 @@ export async function downloadAudio(src: string): Promise<DownloadResult> {
     const size = (await copy.clone().blob()).size
     await cache.put(key, copy)
     return { ok: true, bytes: size }
+  } catch (err) {
+    const quota =
+      err instanceof DOMException &&
+      (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED')
+    return {
+      ok: false,
+      bytes: 0,
+      quota,
+      error: quota
+        ? 'Cihaz depolama alanı doldu. Yer açıp yeniden deneyin.'
+        : 'Ses dosyası indirilemedi. Bağlantınızı kontrol edin.',
+    }
+  }
+}
+
+/** Tek bir kaydın önbellek durumu ve bilinen boyutu. */
+export async function audioCacheInfo(src: string): Promise<AudioCacheInfo> {
+  if (!audioDownloadSupported()) return { cached: false, bytes: 0 }
+  try {
+    const cache = await caches.open(AUDIO_CACHE)
+    const hit = await cache.match(cacheKey(src))
+    if (!hit) return { cached: false, bytes: 0 }
+    return { cached: true, bytes: (await hit.clone().blob()).size }
   } catch {
-    return { ok: false, bytes: 0, error: 'Ses dosyası indirilemedi. Bağlantınızı kontrol edin.' }
+    return { cached: false, bytes: 0 }
+  }
+}
+
+/** Uygulamanın indirdiği tüm sesleri siler. */
+export async function clearAudioCache(): Promise<boolean> {
+  if (!audioDownloadSupported()) return false
+  try {
+    return await caches.delete(AUDIO_CACHE)
+  } catch {
+    return false
   }
 }
 

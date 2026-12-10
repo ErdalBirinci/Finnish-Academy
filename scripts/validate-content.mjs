@@ -180,6 +180,12 @@ for (const t of citizenTopics) {
   checkId(t.id, 'citizen')
   if (!t.content.length) warn(`Icerik yok: ${t.id}`)
   if (!t.keyFacts.length) warn(`KeyFact yok: ${t.id}`)
+  if (!t.sources?.length) warn(`Kaynak yok: ${t.id}`)
+  for (const s of t.sources ?? []) {
+    if (!s.label?.trim()) warn(`Kaynak etiketi bos: ${t.id}`)
+    if (!/^https:\/\/\S+$/.test(s.url ?? '')) warn(`Kaynak url https degil: ${t.id} -> ${s.url}`)
+  }
+  if (t.reviewedAt && !/^\d{4}-\d{2}-\d{2}$/.test(t.reviewedAt)) warn(`Gecersiz reviewedAt: ${t.id}`)
 }
 
 console.log('--- ICERIK RAPORU ---')

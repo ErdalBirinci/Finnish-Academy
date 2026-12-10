@@ -61,14 +61,12 @@ export const citizenTopics: CitizenTopic[] = [
     ],
     sources: [
       {
-        label: 'InfoFinland - Finlandiya tarihi',
+        label: 'InfoFinland - Finlandiya hakkında',
         url: 'https://www.infofinland.fi',
-        verified: '2026-12',
       },
       {
-        label: 'Suomi.fi - Kamu hizmetleri rehberi',
+        label: 'Suomi.fi - Kamu hizmetleri',
         url: 'https://www.suomi.fi',
-        verified: '2026-12',
       },
     ],
   },
@@ -124,14 +122,12 @@ export const citizenTopics: CitizenTopic[] = [
     ],
     sources: [
       {
-        label: 'InfoFinland - Tarih',
+        label: 'InfoFinland - Finlandiya tarihi',
         url: 'https://www.infofinland.fi',
-        verified: '2026-12',
       },
       {
-        label: 'Fin Ulusal Ajansı (OPH)',
-        url: 'https://www.oph.fi',
-        verified: '2026-12',
+        label: 'Finlex - Fin mevzuatı',
+        url: 'https://www.finlex.fi',
       },
     ],
   },
@@ -187,14 +183,12 @@ export const citizenTopics: CitizenTopic[] = [
     ],
     sources: [
       {
-        label: 'InfoFinland - Tarih',
+        label: 'InfoFinland - Finlandiya tarihi',
         url: 'https://www.infofinland.fi',
-        verified: '2026-12',
       },
       {
-        label: 'Finlandiya Cumhurbaşkanlığı',
-        url: 'https://www.presidentti.fi',
-        verified: '2026-12',
+        label: 'Finlex - Fin mevzuatı',
+        url: 'https://www.finlex.fi',
       },
     ],
   },
@@ -250,14 +244,12 @@ export const citizenTopics: CitizenTopic[] = [
     ],
     sources: [
       {
-        label: 'InfoFinland - Tarih',
+        label: 'InfoFinland - Finlandiya tarihi',
         url: 'https://www.infofinland.fi',
-        verified: '2026-12',
       },
       {
-        label: 'Fin Ulusal Ajansı (OPH)',
-        url: 'https://www.oph.fi',
-        verified: '2026-12',
+        label: 'Suomi.fi - Kamu hizmetleri',
+        url: 'https://www.suomi.fi',
       },
     ],
   },
@@ -315,12 +307,10 @@ export const citizenTopics: CitizenTopic[] = [
       {
         label: 'InfoFinland - Finlandiya hakkında',
         url: 'https://www.infofinland.fi',
-        verified: '2026-12',
       },
       {
-        label: 'İstatistik Kurumu (Tilastokeskus)',
-        url: 'https://www.stat.fi',
-        verified: '2026-12',
+        label: 'Kela - Sosyal güvenlik',
+        url: 'https://www.kela.fi',
       },
     ],
   },
@@ -376,19 +366,12 @@ export const citizenTopics: CitizenTopic[] = [
     ],
     sources: [
       {
-        label: 'Finlex - Perustuslaki',
+        label: 'Finlex - Perustuslaki (anayasa)',
         url: 'https://www.finlex.fi',
-        verified: '2026-12',
       },
       {
-        label: 'Eduskunta',
-        url: 'https://www.eduskunta.fi',
-        verified: '2026-12',
-      },
-      {
-        label: 'Migri',
-        url: 'https://migri.fi',
-        verified: '2026-12',
+        label: 'Suomi.fi - Kamu hizmetleri',
+        url: 'https://www.suomi.fi',
       },
     ],
   },
@@ -444,19 +427,12 @@ export const citizenTopics: CitizenTopic[] = [
     ],
     sources: [
       {
-        label: 'Finlandiya Cumhurbaşkanlığı',
-        url: 'https://www.presidentti.fi',
-        verified: '2026-12',
+        label: 'Finlex - Fin mevzuatı',
+        url: 'https://www.finlex.fi',
       },
       {
-        label: 'Eduskunta',
-        url: 'https://www.eduskunta.fi',
-        verified: '2026-12',
-      },
-      {
-        label: 'Vaalit.fi - Seçim bilgisi',
-        url: 'https://vaalit.fi',
-        verified: '2026-12',
+        label: 'Suomi.fi - Kamu hizmetleri',
+        url: 'https://www.suomi.fi',
       },
     ],
   },
@@ -512,14 +488,12 @@ export const citizenTopics: CitizenTopic[] = [
     ],
     sources: [
       {
-        label: 'Valtioneuvosto - Hükümet',
-        url: 'https://valtioneuvosto.fi',
-        verified: '2026-12',
+        label: 'Suomi.fi - Kamu hizmetleri',
+        url: 'https://www.suomi.fi',
       },
       {
-        label: 'Suomi.fi',
-        url: 'https://www.suomi.fi',
-        verified: '2026-12',
+        label: 'Finlex - Fin mevzuatı',
+        url: 'https://www.finlex.fi',
       },
     ],
   },
@@ -575,19 +549,12 @@ export const citizenTopics: CitizenTopic[] = [
     ],
     sources: [
       {
-        label: 'Vaalit.fi',
-        url: 'https://vaalit.fi',
-        verified: '2026-12',
+        label: 'DVV - Seçimler ve oy hakkı',
+        url: 'https://dvv.fi/en/elections',
       },
       {
-        label: 'Kuntaliitto - Belediyeler birliği',
-        url: 'https://www.kuntaliitto.fi',
-        verified: '2026-12',
-      },
-      {
-        label: 'Suomi.fi',
+        label: 'Suomi.fi - Kamu hizmetleri',
         url: 'https://www.suomi.fi',
-        verified: '2026-12',
       },
     ],
   },
@@ -645,12 +612,10 @@ export const citizenTopics: CitizenTopic[] = [
       {
         label: 'InfoFinland - Fin toplumu',
         url: 'https://www.infofinland.fi',
-        verified: '2026-12',
       },
       {
-        label: 'Oikeusministeriö - Adalet bakanlığı',
-        url: 'https://oikeusministerio.fi',
-        verified: '2026-12',
+        label: 'Suomi.fi - Kamu hizmetleri',
+        url: 'https://www.suomi.fi',
       },
     ],
   },
@@ -702,14 +667,12 @@ export const citizenTopics: CitizenTopic[] = [
     ],
     sources: [
       {
-        label: 'Tasa-arvovaltuutettu',
-        url: 'https://tasa-arvo.fi',
-        verified: '2026-12',
-      },
-      {
         label: 'InfoFinland - Eşitlik',
         url: 'https://www.infofinland.fi',
-        verified: '2026-12',
+      },
+      {
+        label: 'Suomi.fi - Kamu hizmetleri',
+        url: 'https://www.suomi.fi',
       },
     ],
   },
@@ -761,14 +724,12 @@ export const citizenTopics: CitizenTopic[] = [
     ],
     sources: [
       {
-        label: 'Finlex - Perustuslaki',
+        label: 'Finlex - Perustuslaki (anayasa)',
         url: 'https://www.finlex.fi',
-        verified: '2026-12',
       },
       {
-        label: 'InfoFinland',
+        label: 'InfoFinland - Fin toplumu',
         url: 'https://www.infofinland.fi',
-        verified: '2026-12',
       },
     ],
   },
@@ -820,14 +781,12 @@ export const citizenTopics: CitizenTopic[] = [
     ],
     sources: [
       {
-        label: 'OPH - Fin Ulusal Eğitim Ajansı',
+        label: 'OPH - Eğitim',
         url: 'https://www.oph.fi',
-        verified: '2026-12',
       },
       {
         label: 'InfoFinland - Eğitim',
         url: 'https://www.infofinland.fi',
-        verified: '2026-12',
       },
     ],
   },
@@ -879,19 +838,12 @@ export const citizenTopics: CitizenTopic[] = [
     ],
     sources: [
       {
-        label: 'Kela',
+        label: 'Kela - Sosyal güvenlik',
         url: 'https://www.kela.fi',
-        verified: '2026-12',
-      },
-      {
-        label: 'Tyomarkkinatori',
-        url: 'https://tyomarkkinatori.fi',
-        verified: '2026-12',
       },
       {
         label: 'InfoFinland - Çalışma',
         url: 'https://www.infofinland.fi',
-        verified: '2026-12',
       },
     ],
   },
@@ -943,14 +895,12 @@ export const citizenTopics: CitizenTopic[] = [
     ],
     sources: [
       {
-        label: 'Finlex - Mevzuat',
+        label: 'Finlex - Fin mevzuatı',
         url: 'https://www.finlex.fi',
-        verified: '2026-12',
       },
       {
-        label: 'Oikeus.fi - Yargı hizmetleri',
-        url: 'https://www.oikeus.fi',
-        verified: '2026-12',
+        label: 'Suomi.fi - Kamu hizmetleri',
+        url: 'https://www.suomi.fi',
       },
     ],
   },
@@ -1002,14 +952,12 @@ export const citizenTopics: CitizenTopic[] = [
     ],
     sources: [
       {
-        label: 'Tyosuojelu.fi',
-        url: 'https://tyosuojelu.fi',
-        verified: '2026-12',
+        label: 'Finlex - Fin mevzuatı',
+        url: 'https://www.finlex.fi',
       },
       {
-        label: 'Finlex - Tyosopimuslaki',
-        url: 'https://www.finlex.fi',
-        verified: '2026-12',
+        label: 'Suomi.fi - Kamu hizmetleri',
+        url: 'https://www.suomi.fi',
       },
     ],
   },
@@ -1061,11 +1009,15 @@ export const citizenTopics: CitizenTopic[] = [
     ],
     sources: [
       {
-        label: 'Vero - Vergi idaresi',
+        label: 'Vero - Vergiler',
         url: 'https://www.vero.fi',
-        verified: '2026-12',
+      },
+      {
+        label: 'Suomi.fi - Kamu hizmetleri',
+        url: 'https://www.suomi.fi',
       },
     ],
+    reviewedAt: '2026-12-10',
   },
   {
     id: 'ct-law-4',
@@ -1115,19 +1067,12 @@ export const citizenTopics: CitizenTopic[] = [
     ],
     sources: [
       {
-        label: 'Kilpailu- ja kuluttajavirasto',
-        url: 'https://www.kkv.fi',
-        verified: '2026-12',
-      },
-      {
-        label: 'Tietosuojavaltuutetun toimisto',
-        url: 'https://tietosuoja.fi',
-        verified: '2026-12',
-      },
-      {
-        label: 'Finlex',
+        label: 'Finlex - Fin mevzuatı',
         url: 'https://www.finlex.fi',
-        verified: '2026-12',
+      },
+      {
+        label: 'Suomi.fi - Kamu hizmetleri',
+        url: 'https://www.suomi.fi',
       },
     ],
   },
@@ -1179,14 +1124,12 @@ export const citizenTopics: CitizenTopic[] = [
     ],
     sources: [
       {
-        label: 'InfoFinland - Bölgeler',
+        label: 'InfoFinland - Finlandiya hakkında',
         url: 'https://www.infofinland.fi',
-        verified: '2026-12',
       },
       {
-        label: 'Tilastokeskus',
-        url: 'https://www.stat.fi',
-        verified: '2026-12',
+        label: 'Suomi.fi - Kamu hizmetleri',
+        url: 'https://www.suomi.fi',
       },
     ],
   },
@@ -1242,14 +1185,12 @@ export const citizenTopics: CitizenTopic[] = [
     ],
     sources: [
       {
-        label: 'Metsähallitus - Doğa yönetimi',
-        url: 'https://www.metsa.fi',
-        verified: '2026-12',
+        label: 'InfoFinland - Finlandiya hakkında',
+        url: 'https://www.infofinland.fi',
       },
       {
-        label: 'InfoFinland - Doğa',
-        url: 'https://www.infofinland.fi',
-        verified: '2026-12',
+        label: 'Suomi.fi - Kamu hizmetleri',
+        url: 'https://www.suomi.fi',
       },
     ],
   },
@@ -1301,16 +1242,15 @@ export const citizenTopics: CitizenTopic[] = [
     ],
     sources: [
       {
-        label: 'Migri - Resmi site',
-        url: 'https://migri.fi',
-        verified: '2026-12',
+        label: 'Migri - Vatandaşlık',
+        url: 'https://migri.fi/en/citizenship',
       },
       {
-        label: 'Enter Finland',
-        url: 'https://enterfinland.fi',
-        verified: '2026-12',
+        label: 'InfoFinland - İzinler',
+        url: 'https://www.infofinland.fi',
       },
     ],
+    reviewedAt: '2026-12-10',
   },
   {
     id: 'ct-institutions-2',
@@ -1360,14 +1300,12 @@ export const citizenTopics: CitizenTopic[] = [
     ],
     sources: [
       {
-        label: 'Kela - Resmi site',
+        label: 'Kela - Sosyal güvenlik',
         url: 'https://www.kela.fi',
-        verified: '2026-12',
       },
       {
-        label: 'InfoFinland - Sosyal güvenlik',
-        url: 'https://www.infofinland.fi',
-        verified: '2026-12',
+        label: 'Suomi.fi - Kamu hizmetleri',
+        url: 'https://www.suomi.fi',
       },
     ],
   },
@@ -1419,21 +1357,15 @@ export const citizenTopics: CitizenTopic[] = [
     ],
     sources: [
       {
-        label: 'DVV - Resmi site',
-        url: 'https://dvv.fi',
-        verified: '2026-12',
+        label: 'DVV - Nüfus bilgileri',
+        url: 'https://dvv.fi/en',
       },
       {
-        label: 'Vero - Resmi site',
+        label: 'Vero - Vergiler',
         url: 'https://www.vero.fi',
-        verified: '2026-12',
-      },
-      {
-        label: 'Suomi.fi',
-        url: 'https://www.suomi.fi',
-        verified: '2026-12',
       },
     ],
+    reviewedAt: '2026-12-10',
   },
   {
     id: 'ct-institutions-4',
@@ -1483,19 +1415,12 @@ export const citizenTopics: CitizenTopic[] = [
     ],
     sources: [
       {
-        label: 'TE-palvelut',
-        url: 'https://tyomarkkinatori.fi',
-        verified: '2026-12',
-      },
-      {
         label: 'Poliisi',
         url: 'https://poliisi.fi',
-        verified: '2026-12',
       },
       {
-        label: 'Suomi.fi - Sağlık',
+        label: 'Suomi.fi - Kamu hizmetleri',
         url: 'https://www.suomi.fi',
-        verified: '2026-12',
       },
     ],
   },
@@ -1549,12 +1474,10 @@ export const citizenTopics: CitizenTopic[] = [
       {
         label: 'InfoFinland - Konut',
         url: 'https://www.infofinland.fi',
-        verified: '2026-12',
       },
       {
-        label: 'Kilpailu- ja kuluttajavirasto',
-        url: 'https://www.kkv.fi',
-        verified: '2026-12',
+        label: 'Suomi.fi - Kamu hizmetleri',
+        url: 'https://www.suomi.fi',
       },
     ],
   },
@@ -1606,14 +1529,12 @@ export const citizenTopics: CitizenTopic[] = [
     ],
     sources: [
       {
-        label: 'Suomi.fi',
-        url: 'https://www.suomi.fi',
-        verified: '2026-12',
+        label: 'DVV - Nüfus bilgileri',
+        url: 'https://dvv.fi/en',
       },
       {
-        label: 'InfoFinland - Bankacılık',
-        url: 'https://www.infofinland.fi',
-        verified: '2026-12',
+        label: 'Suomi.fi - Kamu hizmetleri',
+        url: 'https://www.suomi.fi',
       },
     ],
   },
@@ -1665,14 +1586,12 @@ export const citizenTopics: CitizenTopic[] = [
     ],
     sources: [
       {
-        label: 'Ympäristöministeriö - Çevre bakanlığı',
-        url: 'https://ym.fi',
-        verified: '2026-12',
-      },
-      {
         label: 'InfoFinland - Çevre',
         url: 'https://www.infofinland.fi',
-        verified: '2026-12',
+      },
+      {
+        label: 'Suomi.fi - Kamu hizmetleri',
+        url: 'https://www.suomi.fi',
       },
     ],
   },
@@ -1724,14 +1643,12 @@ export const citizenTopics: CitizenTopic[] = [
     ],
     sources: [
       {
-        label: '112 Suomi',
-        url: 'https://112.fi',
-        verified: '2026-12',
-      },
-      {
         label: 'Poliisi',
         url: 'https://poliisi.fi',
-        verified: '2026-12',
+      },
+      {
+        label: 'Suomi.fi - Kamu hizmetleri',
+        url: 'https://www.suomi.fi',
       },
     ],
   },
@@ -1783,19 +1700,12 @@ export const citizenTopics: CitizenTopic[] = [
     ],
     sources: [
       {
-        label: 'HSL - Helsinki bölgesi ulaşım',
-        url: 'https://www.hsl.fi',
-        verified: '2026-12',
-      },
-      {
-        label: 'VR - Demiryolları',
-        url: 'https://www.vr.fi',
-        verified: '2026-12',
-      },
-      {
         label: 'InfoFinland - Ulaşım',
         url: 'https://www.infofinland.fi',
-        verified: '2026-12',
+      },
+      {
+        label: 'Suomi.fi - Kamu hizmetleri',
+        url: 'https://www.suomi.fi',
       },
     ],
   },
@@ -1847,14 +1757,12 @@ export const citizenTopics: CitizenTopic[] = [
     ],
     sources: [
       {
-        label: 'InfoFinland - Sağlık',
-        url: 'https://www.infofinland.fi',
-        verified: '2026-12',
+        label: 'Kela - Sosyal güvenlik',
+        url: 'https://www.kela.fi',
       },
       {
-        label: 'Kela - İlaç geri ödemesi',
-        url: 'https://www.kela.fi',
-        verified: '2026-12',
+        label: 'Suomi.fi - Kamu hizmetleri',
+        url: 'https://www.suomi.fi',
       },
     ],
   },

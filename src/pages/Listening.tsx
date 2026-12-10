@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CheckCircle2, Download, Headphones, Info, Loader2, Play, Trash2 } from 'lucide-react'
 import { listeningTracks } from '../data/listening'
 import { useAcademy } from '../lib/store'
@@ -8,11 +8,226 @@ import { Quiz } from '../components/Quiz'
 import { ListeningPlayer } from '../components/ListeningPlayer'
 import { Dictation } from '../components/Dictation'
 import { ShadowingMode } from '../components/ShadowingMode'
-import { audioDownloadSupported, downloadAudio, formatBytes, isAudioCached, removeCachedAudio } from '../lib/offline-audio'
+import {
+  audioCacheInfo,
+  audioDownloadSupported,
+  clearAudioCache,
+  downloadAudio,
+  formatBytes,
+  isAudioCached,
+  removeCachedAudio,
+  type AudioCacheInfo,
+} from '../lib/offline-audio'
 import { assetUrl } from '../lib/paths'
 import { Card, EmptyState, LevelBadge, PageHeader, ScoreBadge, Tabs } from '../components/ui'
 
 const levels: (CEFR | 'all')[] = ['all', 'A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2']
+
+/** Tüm kayıtları tek işlemde cihaza indirir; tek tek indirme davranışını değiştirmez. */
+function OfflinePackCard({ srcs }: { srcs: string[] }) {
+  const [supported] = useState(audioDownloadSupported)
+  const [checking, setChecking] = useState(true)
+  const [cache, setCache] = useState<AudioCacheInfo[]>([])
+  const [busy, setBusy] = useState(false)
+  const [removing, setRemoving] = useState(false)
+  const [done, setDone] = useState(0)
+  const [error, setError] = useState<string | null>(null)
+  const [note, setNote] = useState<string | null>(null)
+  const cancelRef = useRef(false)
+
+  const refresh = useCallback(async (silent = false) => {
+    if (!silent) setChecking(true)
+    const rows = await Promise.all(srcs.map((src) => audioCacheInfo(src)))
+    setCache(rows)
+    if (!silent) setChecking(false)
+  }, [srcs])
+
+  useEffect(() => {
+    void refresh()
+  }, [refresh])
+
+  // Tek kayıt indirildikten sonra sekmeye dönünce sayaç güncel kalsın.
+  useEffect(() => {
+    if (busy) return
+    const onFocus = () => void refresh(true)
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [busy, refresh])
+
+  const cachedCount = cache.filter((c) => c.cached).length
+  const cachedBytes = cache.reduce((sum, c) => sum + (c.cached ? c.bytes : 0), 0)
+  const total = srcs.length
+  const percent = total > 0 ? Math.round((done / total) * 100) : 0
+
+  const downloadAll = async () => {
+    setBusy(true)
+    setError(null)
+    setNote(null)
+    setDone(0)
+    cancelRef.current = false
+    let ok = 0
+    let skipped = 0
+    let failed = 0
+    let firstError: string | null = null
+    let quotaHit = false
+
+    for (let i = 0; i < srcs.length; i++) {
+      if (cancelRef.current) break
+      const info = await audioCacheInfo(srcs[i])
+      if (info.cached) {
+        skipped += 1
+      } else {
+        const result = await downloadAudio(srcs[i])
+        if (result.ok) {
+          ok += 1
+        } else {
+          failed += 1
+          firstError = firstError ?? result.error ?? 'Ses dosyası indirilemedi.'
+          if (result.quota) {
+            quotaHit = true
+            setDone(i + 1)
+            break
+          }
+        }
+      }
+      setDone(i + 1)
+    }
+
+    await refresh(true)
+    setBusy(false)
+
+    if (quotaHit) {
+      setError(
+        `Cihaz depolama alanı doldu. ${ok} kayıt indirildi; indirilenler korundu. Yer açıp yeniden deneyin.`,
+      )
+      return
+    }
+    if (cancelRef.current) {
+      setNote(`İndirme iptal edildi. ${ok} kayıt indirildi, ${skipped} kayıt zaten cihazdaydı.`)
+      return
+    }
+    if (failed > 0) {
+      setError(
+        `${ok} kayıt indirildi, ${failed} kayıt indirilemedi. ${firstError ?? ''}`.trim(),
+      )
+      return
+    }
+    setNote(
+      ok === 0
+        ? `Tüm kayıtlar zaten cihazda (${skipped}).`
+        : `${ok} kayıt indirildi. ${skipped} kayıt zaten cihazdaydı.`,
+    )
+  }
+
+  const removeAll = async () => {
+    if (!window.confirm('Cihaza indirilen tüm ses kayıtları silinecek. Devam edilsin mi?')) return
+    setRemoving(true)
+    setError(null)
+    setNote(null)
+    const ok = await clearAudioCache()
+    if (ok) {
+      setDone(0)
+      setNote('İndirilen ses kayıtları silindi.')
+    } else {
+      setError('İndirilen kayıtlar silinemedi. Tarayıcıyı yenileyip yeniden deneyin.')
+    }
+    await refresh(true)
+    setRemoving(false)
+  }
+
+  if (!supported) {
+    return (
+      <Card>
+        <h2 className="text-sm font-bold text-finland-950">Tüm sesleri indir</h2>
+        <p className="mt-2 text-xs leading-relaxed text-slate-600">
+          Bu tarayıcı kayıtları cihaza indirmeyi desteklemiyor. Kayıtları çevrimiçi dinleyebilirsiniz.
+        </p>
+      </Card>
+    )
+  }
+
+  return (
+    <Card>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-bold text-finland-950">Tüm sesleri indir</h2>
+          <p className="mt-1 text-xs leading-relaxed text-slate-600">
+            Kayıtları bir kez indirin; internet olmadan da dinleyin. İndirme sırayla yapılır ve zaten indirilen kayıtlar atlanır.
+          </p>
+        </div>
+        <span className="chip">
+          {checking
+            ? 'Kontrol ediliyor…'
+            : `${total} kayıt · ${cachedCount} indirildi${cachedBytes > 0 ? ` · ${formatBytes(cachedBytes)}` : ''}`}
+        </span>
+      </div>
+
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button
+          type="button"
+          className="btn-primary text-xs"
+          onClick={() => void downloadAll()}
+          disabled={busy || removing || checking}
+        >
+          {busy ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
+          {busy ? `İndiriliyor… ${done}/${total}` : 'Tümünü indir'}
+        </button>
+        {busy && (
+          <button
+            type="button"
+            className="btn-secondary text-xs"
+            onClick={() => {
+              cancelRef.current = true
+            }}
+          >
+            İptal
+          </button>
+        )}
+        {cachedCount > 0 && !busy && (
+          <button
+            type="button"
+            className="btn-secondary text-xs"
+            onClick={() => void removeAll()}
+            disabled={removing}
+          >
+            {removing ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
+            {removing ? 'Siliniyor…' : 'İndirilenleri sil'}
+          </button>
+        )}
+      </div>
+
+      {(busy || done > 0) && (
+        <div className="mt-3">
+          <div
+            className="h-2 w-full overflow-hidden rounded-full bg-frost"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percent}
+            aria-label="Ses indirme ilerlemesi"
+          >
+            <div className="h-full rounded-full bg-finland-600 transition-all" style={{ width: `${percent}%` }} />
+          </div>
+          <p className="mt-1 text-[11px] text-slate-500">{done}/{total} kayıt · %{percent}</p>
+        </div>
+      )}
+
+      <div aria-live="polite">
+        {error && <p className="mt-2 text-[11px] font-medium text-rose-700">{error}</p>}
+        {note && (
+          <p className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700">
+            <CheckCircle2 size={13} /> {note}
+          </p>
+        )}
+      </div>
+
+      <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+        Toplam boyut, kayıtlar indirildikçe hesaplanır. iOS Safari depolama sınırı nedeniyle tüm paket sığmayabilir; kalan kayıtları
+        tek tek indirebilirsiniz.
+      </p>
+    </Card>
+  )
+}
 
 /** Kaydi cihaza indirir; boylece kayit cevrimdisi calar. */
 function OfflineAudioCard({ src }: { src: string }) {
@@ -126,6 +341,7 @@ export default function Listening() {
     () => listeningTracks.filter((t) => level === 'all' || t.level === level),
     [level],
   )
+  const audioSrcs = useMemo(() => listeningTracks.map((t) => assetUrl(t.audio.src)), [])
   const track = listeningTracks.find((t) => t.id === selectedId)
 
   if (track) {
@@ -220,6 +436,10 @@ export default function Listening() {
         subtitle="Ana dili Fince konuşmacıların gerçek kayıtları: sayılar, kısa diyaloglar ve masallar. Her kayıtta transkript, Türkçe çeviri, cümle cümle tekrar, dikte ve anlama soruları var."
         action={<span className="chip"><Headphones size={13} /> {listeningTracks.length} kayıt</span>}
       />
+
+      <div className="mb-4">
+        <OfflinePackCard srcs={audioSrcs} />
+      </div>
 
       <Tabs tabs={levels.map((l) => ({ id: l, label: l === 'all' ? 'Tümü' : l }))} active={level} onChange={setLevel} />
 

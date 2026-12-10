@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import {
   ArrowRight,
   BookOpen,
+  CalendarDays,
   Clock,
   Download,
   Flame,
@@ -19,6 +20,7 @@ import {
 import { useAcademy, weeklyActivity } from '../lib/store'
 import { backupReminderText, downloadBackup, shouldRemindBackup } from '../lib/backup'
 import { freezeAvailable } from '../lib/streak'
+import { buildExamPlan, phaseLabel } from '../lib/examPlan'
 import { roadmapLevels } from '../data/roadmap'
 import { useContent } from '../lib/content'
 import {
@@ -53,6 +55,7 @@ export default function Dashboard() {
   const maxWeek = Math.max(...week.map((w) => w.minutes), 30)
   const lastExams = data.examResults.slice(0, 3)
   const nextLevelIdx = roadmapLevels.findIndex((r) => r.level === data.profile.level)
+  const plan = buildExamPlan(data)
 
   return (
     <div className="animate-soft-in space-y-6">
@@ -108,6 +111,63 @@ export default function Dashboard() {
           </button>
         </div>
       )}
+
+      <Card>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-finland-950">
+              <CalendarDays size={15} className="text-finland-600" /> Sınav planı
+            </h2>
+            {plan.examDate ? (
+              <p className="mt-1 text-xs text-slate-500">
+                {new Date(`${plan.examDate}T12:00:00`).toLocaleDateString('tr-TR')} · {phaseLabel(plan.phase)} · Haftalık hedef{' '}
+                {plan.weeklyTargetMinutes} dk
+              </p>
+            ) : (
+              <p className="mt-1 text-xs text-slate-500">
+                YKI tarihinizi girin; günlük odak ve haftalık hedef kayıtlarınıza göre hesaplanır.
+              </p>
+            )}
+          </div>
+          {plan.examDate ? (
+            <div className="rounded-xl bg-finland-50 px-4 py-2 text-center">
+              <p className="text-2xl font-extrabold leading-none text-finland-900">{Math.max(0, plan.daysLeft)}</p>
+              <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-finland-700">gün kaldı</p>
+            </div>
+          ) : (
+            <Link to="/ayarlar" className="btn-primary text-xs">
+              Sınav tarihi ekle
+            </Link>
+          )}
+        </div>
+
+        {plan.examDate && (
+          <>
+            <ul className="mt-4 grid gap-2 sm:grid-cols-3">
+              {plan.focus.map((item) => (
+                <li key={item.skill} className="rounded-xl border border-frost p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-bold text-finland-900">{item.skill}</p>
+                    <span className="text-[10px] font-semibold text-slate-500">{item.minutes} dk</span>
+                  </div>
+                  <p className="mt-1 text-[11px] leading-relaxed text-slate-600">{item.action}</p>
+                  <Link
+                    to={item.path}
+                    className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-finland-700 hover:underline"
+                  >
+                    Başla <ArrowRight size={12} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {plan.warnings.length > 0 && (
+              <p className="mt-3 flex items-start gap-1.5 text-[11px] leading-relaxed text-amber-700">
+                <ShieldAlert size={13} className="mt-0.5 shrink-0" /> {plan.warnings[0]}
+              </p>
+            )}
+          </>
+        )}
+      </Card>
 
       <div className="grid gap-5 lg:grid-cols-3">
         <Card className="lg:col-span-2">

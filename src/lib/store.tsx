@@ -166,6 +166,12 @@ const api = {
     mutate((d) => ({ ...d, profile: { ...d.profile, dailyGoal: goal } }))
   },
 
+  /** YKI sinav tarihini kaydeder; null veya gecersiz deger tarihi temizler. */
+  setExamDate(date: string | null) {
+    const clean = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : ''
+    mutate((d) => ({ ...d, examDate: clean }))
+  },
+
   completeContent(kind: ContentKind, id: string, score: number, total: number) {
     mutate((d) => {
       const key =

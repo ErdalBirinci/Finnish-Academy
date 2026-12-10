@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { AlertTriangle, CheckCircle2, Download, Flame, KeyRound, Shield, Snowflake, Trash2, Upload } from 'lucide-react'
+import { AlertTriangle, CalendarDays, CheckCircle2, Download, Flame, KeyRound, Shield, Snowflake, Trash2, Upload } from 'lucide-react'
 import { useAcademy } from '../lib/store'
 import { backupReminderText, downloadBackup, shouldRemindBackup } from '../lib/backup'
 import { freezeAvailable } from '../lib/streak'
+import { buildExamPlan, phaseLabel } from '../lib/examPlan'
 import { checkAiStatus } from '../lib/tutor'
 import { roadmapLevels } from '../data/roadmap'
 import type { CEFR } from '../types'
@@ -15,6 +16,7 @@ export default function SettingsPage() {
     renameProfile,
     setLevel,
     setDailyGoal,
+    setExamDate,
     resetPassword,
     deleteAccount,
     resetProgress,
@@ -29,6 +31,8 @@ export default function SettingsPage() {
   const [confirmDelete, setConfirmDelete] = useState('')
   const [confirmReset, setConfirmReset] = useState('')
   const [importMsg, setImportMsg] = useState<string | null>(null)
+  const [examDateInput, setExamDateInput] = useState(data.examDate ?? '')
+  const [examMsg, setExamMsg] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement | null>(null)
 
   useEffect(() => {
@@ -40,10 +44,16 @@ export default function SettingsPage() {
     setName(data.profile.name)
   }, [data.profile.name])
 
+  // Tarih başka yerden (yedek geri yükleme) değişirse giriş alanı güncel kalır.
+  useEffect(() => {
+    setExamDateInput(data.examDate ?? '')
+  }, [data.examDate])
+
   const download = () => {
     if (downloadBackup(data, account?.email)) markBackupDownloaded()
   }
 
+  const plan = buildExamPlan(data)
   const backupStale = shouldRemindBackup(data)
   const backupDate = data.lastBackupAt ? new Date(data.lastBackupAt).toLocaleDateString('tr-TR') : null
 
@@ -157,6 +167,57 @@ export default function SettingsPage() {
           </div>
         </Card>
       </div>
+
+      <Card>
+        <h2 className="flex items-center gap-2 text-sm font-bold"><CalendarDays size={15} /> Sınav planı</h2>
+        <p className="mt-1 text-xs leading-relaxed text-slate-600">
+          YKI sınav tarihinizi girin. Pano, kalan güne göre günlük odak ve haftalık çalışma hedefi gösterir. Tarih girmezseniz pano sizi
+          tarih eklemeye yönlendirir.
+        </p>
+        <div className="mt-3 flex flex-wrap items-end gap-2">
+          <div className="min-w-[180px]">
+            <label className="label" htmlFor="examdate">Sınav tarihi</label>
+            <input
+              id="examdate"
+              type="date"
+              className="input"
+              value={examDateInput}
+              onChange={(e) => setExamDateInput(e.target.value)}
+            />
+          </div>
+          <button
+            className="btn-primary text-xs"
+            onClick={() => {
+              setExamDate(examDateInput || null)
+              setExamMsg(examDateInput ? 'Sınav tarihi kaydedildi.' : 'Sınav tarihi temizlendi.')
+            }}
+          >
+            Sınav tarihini kaydet
+          </button>
+          {data.examDate && (
+            <button
+              className="btn-secondary text-xs"
+              onClick={() => {
+                setExamDate(null)
+                setExamDateInput('')
+                setExamMsg('Sınav tarihi temizlendi.')
+              }}
+            >
+              Temizle
+            </button>
+          )}
+        </div>
+        {examMsg && <p className="mt-2 text-xs font-semibold text-emerald-600">{examMsg}</p>}
+        {plan.examDate && (
+          <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+            {new Date(`${plan.examDate}T12:00:00`).toLocaleDateString('tr-TR')} · {phaseLabel(plan.phase)} · {Math.max(0, plan.daysLeft)} gün
+            kaldı · haftalık hedef {plan.weeklyTargetMinutes} dk.
+          </p>
+        )}
+        <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+          Plan yalnızca bu cihazdaki kayıtlara dayanır; resmî sınav sonucu veya garanti değildir.
+        </p>
+      </Card>
 
       <Card>
         <h2 className="flex items-center gap-2 text-sm font-bold text-finland-950"><Flame size={15} /> Seri ve hedef önerisi</h2>

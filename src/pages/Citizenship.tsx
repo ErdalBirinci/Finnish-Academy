@@ -321,21 +321,38 @@ function TopicDetail({ topic, onBack }: { topic: CitizenTopic; onBack: () => voi
                 </div>
               </Card>
             ))}
-            {topic.sources && topic.sources.length > 0 && (
-              <Card>
-                <h2 className="text-sm font-bold">Resmî kaynaklar ve doğrulama</h2>
-                <p className="mt-1 text-[11px] text-slate-500">Bu konudaki bilgiler aşağıdaki kaynaklara dayanır. Değişebilen kurallar için kaynağı kontrol edin.</p>
+            <Card>
+              <h2 className="text-sm font-bold">Kaynaklar ve gözden geçirme</h2>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                Bu konu resmî sınav materyali değildir. Bilgiler aşağıdaki resmî kaynaklara dayanır; değişebilen kural ve ücretler için kaynağı
+                kontrol edin.
+              </p>
+              {topic.sources && topic.sources.length > 0 ? (
                 <ul className="mt-2 space-y-1.5">
                   {topic.sources.map((s) => (
                     <li key={s.url} className="flex flex-wrap items-center gap-1 text-xs">
                       <ExternalLink size={12} className="text-finland-500" />
-                      <a href={s.url} className="font-medium text-finland-700 hover:underline" target="_blank" rel="noreferrer">{s.label}</a>
-                      <span className="text-slate-400">· doğrulama: {s.verified}</span>
+                      <a href={s.url} className="font-medium text-finland-700 hover:underline" target="_blank" rel="noreferrer noopener">
+                        {s.label}
+                      </a>
                     </li>
                   ))}
                 </ul>
-              </Card>
-            )}
+              ) : (
+                <p className="mt-2 text-xs text-slate-500">Bu konu için kaynak bağlantısı yok.</p>
+              )}
+              <p className="mt-3 flex items-center gap-1 text-[11px] font-semibold text-slate-500">
+                <Clock size={12} />
+                {topic.reviewedAt
+                  ? `Son gözden geçirme: ${new Date(topic.reviewedAt).toLocaleDateString('tr-TR')}`
+                  : 'Gözden geçirme tarihi yok'}
+              </p>
+              {!topic.reviewedAt && (
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                  Bu konunun metni resmî kaynakla henüz karşılaştırılmadı. Kural ve rakamlar için kaynağı doğrulayın.
+                </p>
+              )}
+            </Card>
           </div>
           <aside className="space-y-4">
             <Card>

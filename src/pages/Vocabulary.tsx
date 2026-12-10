@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Flag, Plus, RotateCcw, Search, Star, X } from 'lucide-react'
+import { Flag, Plus, Printer, RotateCcw, Search, Star, X } from 'lucide-react'
 import { vocabTopics, vocabWords } from '../data/vocabulary'
 import { useAcademy } from '../lib/store'
 import { isDue, masteryPercent, shuffle, similarity } from '../lib/srs'
@@ -73,9 +73,45 @@ export default function Vocabulary() {
     setFlipped(true)
   }
 
+  const printDate = new Date().toLocaleDateString('tr-TR')
+  const printTitle = topic ? (vocabTopics.find((t) => t.id === topic)?.title ?? 'Kelime listesi') : 'Kelime listesi'
+
   return (
-    <div className="animate-soft-in">
-      <PageHeader
+    <>
+      {view === 'topics' && filtered.length > 0 && (
+        <section className="print-only print-sheet">
+          <div className="print-head">
+            <p className="print-brand">Finnish Academy</p>
+            <h1>{printTitle}</h1>
+            <p className="print-meta">{filtered.length} kelime · {printDate}</p>
+            <p className="print-meta">Kaynak: Finnish Academy — Kelime Akademisi</p>
+            <p className="print-note">Bu kâğıt yalnızca çalışma listesidir; cevap anahtarı ayrı verilir.</p>
+          </div>
+          <div>
+            <h2>Kelimeler</h2>
+            <ol>
+              {filtered.map((word) => (
+                <li key={word.id} className="print-exercise">
+                  <p className="print-prompt">
+                    <strong>{word.fi}</strong> — {word.tr}
+                  </p>
+                  <p className="print-meta">
+                    [{word.pronunciation}] · {word.type} · {word.level}
+                  </p>
+                  {word.exampleFi && (
+                    <p className="print-example">
+                      {word.exampleFi} <span className="print-meta">— {word.exampleTr}</span>
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+      )}
+
+      <div className="animate-soft-in no-print">
+        <PageHeader
         kicker="Modül B"
         title="Kelime Akademisi"
         subtitle="30 konu, 480 kelime. Aralıklı tekrar (Spaced Repetition) ile kelimeler doğru zamanda karşınıza çıkar."
@@ -338,18 +374,30 @@ export default function Vocabulary() {
             <p className="text-xs font-semibold text-slate-500">
               {filtered.length} kelime {topic ? `· ${vocabTopics.find((t) => t.id === topic)?.title}` : ''}
             </p>
-            {(topic || query || level !== 'all') && (
-              <button
-                className="text-xs font-semibold text-finland-700 hover:underline"
-                onClick={() => {
-                  setTopic(null)
-                  setQuery('')
-                  setLevel('all')
-                }}
-              >
-                Filtreleri temizle
-              </button>
-            )}
+            <div className="flex items-center gap-3">
+              {topic && filtered.length > 0 && (
+                <button
+                  type="button"
+                  className="btn-secondary text-xs"
+                  onClick={() => window.print()}
+                  aria-label={`${printTitle} kelime listesini yazdır`}
+                >
+                  <Printer size={14} /> Yazdır
+                </button>
+              )}
+              {(topic || query || level !== 'all') && (
+                <button
+                  className="text-xs font-semibold text-finland-700 hover:underline"
+                  onClick={() => {
+                    setTopic(null)
+                    setQuery('')
+                    setLevel('all')
+                  }}
+                >
+                  Filtreleri temizle
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="card divide-y divide-frost">
@@ -495,6 +543,7 @@ export default function Vocabulary() {
           <EmptyState title="Kelime bulunamadı" text="Arama terimini kısaltın veya seviye filtresini kaldırın." />
         </div>
       )}
-    </div>
+      </div>
+    </>
   )
 }

@@ -53,6 +53,7 @@ Demo hesaplar (ilk açılışta otomatik oluşturulur):
 | YKI denemesi | 3 (80 görev, 4 beceri) |
 | Vatandaşlık konusu | 30 |
 | Vatandaşlık sorusu | 1014 (500 elle yazılmış + 514 konu içeriğinden üretilen) |
+| Hâl alıştırması | 61 soruluk havuz (10 soruluk oturum) |
 | Başarı (rozet) | 12 |
 
 Tüm eğitim içeriği `src/data/*.ts` dosyalarında, uygulama mantığından ayrı tutulur
@@ -69,12 +70,13 @@ src/
     storage.ts        # hesap + ilerleme deposu (localStorage adaptörü), PBKDF2 hash
     store.tsx         # React context: oturum, XP, seri, rozet, ilerleme
     srs.ts            # Leitner aralıklı tekrar, benzerlik, karıştırma
+    examPlan.ts       # YKI tarihine göre günlük odak planı
     writing.ts        # kural tabanlı yazma analizi (AI değil)
     tutor.ts          # AI istemcisi (/api/tutor)
     speech.ts         # tarayıcı TTS (fi-FI) ve STT sarmalayıcıları
     stats.ts          # puan, öneri, zayıf alan hesapları
   components/         # Layout, Quiz, AudioPlayer, UI kit
-  pages/              # 14 ekran
+  pages/              # 15 ekran
 server/index.mjs      # statik sunucu + AI proxy (anahtar yalnızca sunucuda)
 supabase/schema.sql   # sunucu tarafına taşımak için PostgreSQL şeması + RLS
 ```
@@ -117,8 +119,21 @@ npm run validate   # içerik bütünlüğü: id tekilliği, cevap/seçenek tutar
 npm run build      # TypeScript + üretim derlemesi
 ```
 
-Birim testleri: `npm test` (Vitest). Yedek doğrulama, seri dondurma ve hata
-zamanlaması test edilir. Tarayıcı uçtan uca testi yoktur.
+Birim testleri: `npm test` (Vitest, 54 test). Yedek doğrulama, seri dondurma, hata
+zamanlaması ve sınav planı test edilir. Tarayıcı uçtan uca testi yoktur.
+
+## Öne çıkan araçlar
+
+- **Sınav planı:** Ayarlar'dan YKI tarihini girin. Pano, kalan güne göre evre,
+  günlük üç odak ve haftalık dakika hedefi gösterir.
+- **Hâl alıştırmaları:** `/hallinnat` adresinde 10 soruluk hâl çekimi oturumu;
+  her cevaptan sonra Türkçe açıklama.
+- **Tüm sesleri indir:** Dinleme sayfasından 12 kaydı tek işlemde cihaza alın;
+  ilerleme, iptal ve toplu silme vardır.
+- **Kaynaklar:** Her vatandaşlık konusunda resmî bağlantılar ve varsa gözden
+  geçirme tarihi görünür.
+- **Yazdırılabilir kâğıt:** Dilbilgisi dersinde ve kelime konusunda "Yazdır"
+  düğmesi; cevap anahtarı isteğe bağlıdır.
 
 ## Bilinen sınırlar
 

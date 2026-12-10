@@ -165,6 +165,7 @@ export function createDefaultUser(name: string, email: string): UserData {
     customWords: [],
     lastBackupAt: '',
     streakFreezeUsedAt: '',
+    examDate: '',
     dailySessions: [],
   }
 }
