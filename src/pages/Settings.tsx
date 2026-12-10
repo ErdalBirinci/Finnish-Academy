@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { AlertTriangle, CalendarDays, CheckCircle2, Download, Flame, KeyRound, Shield, Snowflake, Trash2, Upload } from 'lucide-react'
+import { AlertTriangle, CalendarDays, CheckCircle2, Cloud, Download, Flame, KeyRound, RefreshCw, Shield, Snowflake, Trash2, Upload } from 'lucide-react'
 import { useAcademy } from '../lib/store'
 import { backupReminderText, downloadBackup, shouldRemindBackup } from '../lib/backup'
 import { freezeAvailable } from '../lib/streak'
@@ -17,11 +17,14 @@ export default function SettingsPage() {
     setLevel,
     setDailyGoal,
     setExamDate,
+    cloud,
     resetPassword,
     deleteAccount,
     resetProgress,
     importUserData,
     markBackupDownloaded,
+    syncNow,
+    pullFromCloud,
   } = useAcademy()
   const [name, setName] = useState(data.profile.name)
   const [saved, setSaved] = useState(false)
@@ -31,6 +34,8 @@ export default function SettingsPage() {
   const [confirmDelete, setConfirmDelete] = useState('')
   const [confirmReset, setConfirmReset] = useState('')
   const [importMsg, setImportMsg] = useState<string | null>(null)
+  const [syncMsg, setSyncMsg] = useState<string | null>(null)
+  const [busySync, setBusySync] = useState<'push' | 'pull' | null>(null)
   const [examDateInput, setExamDateInput] = useState(data.examDate ?? '')
   const [examMsg, setExamMsg] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement | null>(null)
@@ -141,28 +146,39 @@ export default function SettingsPage() {
             ))}
           </div>
           <div className="mt-5 border-t border-frost pt-4">
-            <h3 className="flex items-center gap-1.5 text-sm font-bold"><KeyRound size={14} /> Şifre değiştir</h3>
+            <h3 className="flex items-center gap-1.5 text-sm font-bold"><KeyRound size={14} /> {cloud.enabled ? 'Şifre sıfırlama' : 'Şifre değiştir'}</h3>
             <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-              <input
-                type="password"
-                className="input"
-                placeholder="Yeni şifre (en az 8 karakter)"
-                value={newPw}
-                onChange={(e) => setNewPw(e.target.value)}
-                minLength={8}
-              />
+              {!cloud.enabled && (
+                <input
+                  type="password"
+                  className="input"
+                  placeholder="Yeni şifre (en az 8 karakter)"
+                  value={newPw}
+                  onChange={(e) => setNewPw(e.target.value)}
+                  minLength={8}
+                />
+              )}
               <button
                 className="btn-secondary text-xs"
                 onClick={async () => {
                   if (!account) return
                   const res = await resetPassword(account.email, newPw)
+                  if (res.ok && cloud.enabled) {
+                    setPwMsg(res.message ?? 'Sıfırlama bağlantısı e-postanıza gönderildi.')
+                    return
+                  }
                   setPwMsg(res.ok ? 'Şifre güncellendi.' : res.error ?? 'Hata')
                   setNewPw('')
                 }}
               >
-                Güncelle
+                {cloud.enabled ? 'Sıfırlama e-postası gönder' : 'Güncelle'}
               </button>
             </div>
+            {cloud.enabled && (
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                Bulut modunda şifre burada değiştirilmez. Bağlantı e-posta adresinize gider.
+              </p>
+            )}
             {pwMsg && <p className="mt-1 text-xs text-slate-600">{pwMsg}</p>}
           </div>
         </Card>
@@ -252,12 +268,72 @@ export default function SettingsPage() {
       </Card>
 
       <Card>
+        <h2 className="flex items-center gap-2 text-sm font-bold"><Cloud size={15} /> Bulut eşitleme</h2>
+        {cloud.enabled ? (
+          <>
+            <p className="mt-2 text-xs leading-relaxed text-slate-600">
+              İlerlemeniz Firebase'de hesabınıza bağlı saklanır. Giriş yaptığınız her cihazda aynı veriyi görürsünüz. Her değişiklik
+              birkaç saniye içinde gönderilir; çevrimdışıyken cihazda kalır ve bağlantı gelince yazılır.
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
+              <span className="chip">
+                {cloud.status === 'syncing' ? 'Eşitleniyor…' : cloud.status === 'error' ? 'Eşitleme hatası' : 'Eşitlendi'}
+              </span>
+              {cloud.lastSyncAt && (
+                <span className="text-slate-500">Son eşitleme: {new Date(cloud.lastSyncAt).toLocaleString('tr-TR')}</span>
+              )}
+            </div>
+            {cloud.error && <p role="alert" className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{cloud.error}</p>}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                className="btn-secondary text-xs"
+                disabled={busySync !== null}
+                onClick={async () => {
+                  setBusySync('push')
+                  setSyncMsg(null)
+                  const ok = await syncNow()
+                  setSyncMsg(ok ? 'Bu cihazdaki ilerleme buluta gönderildi.' : 'Eşitleme tamamlanamadı. Bağlantıyı kontrol edin.')
+                  setBusySync(null)
+                }}
+              >
+                <RefreshCw size={14} /> {busySync === 'push' ? 'Gönderiliyor…' : 'Şimdi eşitle'}
+              </button>
+              <button
+                className="btn-secondary text-xs"
+                disabled={busySync !== null}
+                onClick={async () => {
+                  if (!window.confirm('Buluttaki ilerleme bu cihaza getirilecek ve bu cihazdaki değişikliklerin üzerine yazılacak. Devam edilsin mi?')) return
+                  setBusySync('pull')
+                  setSyncMsg(null)
+                  const res = await pullFromCloud()
+                  setSyncMsg(res.ok ? 'Buluttaki ilerleme bu cihaza getirildi.' : res.error ?? 'Buluttan getirilemedi.')
+                  setBusySync(null)
+                }}
+              >
+                <Cloud size={14} /> {busySync === 'pull' ? 'Getiriliyor…' : 'Buluttan getir'}
+              </button>
+            </div>
+            {syncMsg && <p className="mt-2 text-xs font-semibold text-emerald-600">{syncMsg}</p>}
+          </>
+        ) : (
+          <>
+            <p className="mt-2 text-xs leading-relaxed text-slate-600">
+              Bulut eşitleme kapalı. İlerleme yalnızca bu cihazda tutulur. Açmak için bir Firebase projesi oluşturun; e-posta/şifre
+              girişini ve Firestore'u açın; web uygulaması ayarlarındaki değerleri derleme ortamına ekleyin.
+            </p>
+            <code className="mt-2 block rounded-lg bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-600">
+              VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID, VITE_FIREBASE_APP_ID
+            </code>
+          </>
+        )}
+      </Card>
+
+      <Card>
         <h2 className="flex items-center gap-2 text-sm font-bold"><Shield size={15} /> Gizlilik ve verileriniz</h2>
         <p className="mt-2 text-xs leading-relaxed text-slate-600">
-          Bu sürümde öğrenme verileri yalnızca bu cihazın tarayıcı deposunda (localStorage) saklanır ve hesabınıza bağlıdır. Şifreler
-          PBKDF2-SHA256 ile özetlenir; düz metin şifre saklanmaz. Verilerinizi JSON olarak indirebilir, başka bir cihazda aynı hesaba
-          yükleyebilir veya hesabınızı silebilirsiniz. Sunucu tarafı bir kullanıcı veritabanı yoktur; cihaz değiştirirken yedeği kendiniz
-          taşırsınız.
+          {cloud.enabled
+            ? 'Öğrenme verileri Firebase bulutunda hesabınıza bağlı saklanır ve bu cihazda çevrimdışı kopyası tutulur. Şifrenizi yalnızca Firebase yönetir; uygulama şifreyi görmez. Verilerinizi JSON olarak indirebilir veya hesabınızı silebilirsiniz.'
+            : 'Bu sürümde öğrenme verileri yalnızca bu cihazın tarayıcı deposunda (localStorage) saklanır ve hesabınıza bağlıdır. Şifreler PBKDF2-SHA256 ile özetlenir; düz metin şifre saklanmaz. Verilerinizi JSON olarak indirebilir, başka bir cihazda aynı hesaba yükleyebilir veya hesabınızı silebilirsiniz.'}
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button className="btn-secondary text-xs" onClick={download}><Download size={14} /> Verilerimi indir (JSON)</button>

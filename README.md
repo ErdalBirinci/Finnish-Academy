@@ -73,6 +73,8 @@ src/
     examPlan.ts       # YKI tarihine göre günlük odak planı
     writing.ts        # kural tabanlı yazma analizi (AI değil)
     tutor.ts          # AI istemcisi (/api/tutor)
+    firebase.ts       # Firebase girişi + Firestore eşitlemesi
+    sync.ts           # Eşitlemede hangi kopya tutulacak kararı
     speech.ts         # tarayıcı TTS (fi-FI) ve STT sarmalayıcıları
     stats.ts          # puan, öneri, zayıf alan hesapları
   components/         # Layout, Quiz, AudioPlayer, UI kit
@@ -102,10 +104,34 @@ arama yapar ve AI olmadığını belirtir.
   karşılaştırılır ve **tahmini benzerlik** puanı verilir. Bu puan telaffuzun
   resmî değerlendirmesi değildir; arayüz bunu her yerde belirtir.
 
+### Firebase ile eşitleme (isteğe bağlı)
+
+Yapılandırma yoksa uygulama yerel modda çalışır. Bulut eşitlemeyi açmak için:
+
+1. [Firebase konsolunda](https://console.firebase.google.com) yeni proje oluşturun.
+2. Authentication → Sign-in method → **E-posta/Şifre** sağlayıcısını açın.
+3. Firestore Database oluşturun (production modu yeterlidir).
+4. `firebase/firestore.rules` içeriğini Firestore → Rules alanına yapıştırın:
+   her kullanıcı yalnızca `users/{uid}` belgesini okur ve yazar.
+5. Proje ayarları → Web uygulaması ekleyin ve SDK yapılandırmasını alın.
+6. GitHub → Settings → Secrets and variables → Actions → **Variables**
+   bölümüne şu adları ekleyin: `VITE_FIREBASE_API_KEY`,
+   `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`,
+   `VITE_FIREBASE_APP_ID`, isteğe bağlı `VITE_FIREBASE_MESSAGING_SENDER_ID`.
+   Bu değerler gizli değildir; web yapılandırması herkese açıktır.
+7. Yerelde `.env` dosyasına aynı adları yazın.
+
+Davranış: giriş Firebase ile yapılır; ilerleme `users/{uid}` belgesinde tek JSON
+olarak tutulur ve her değişiklikten ~1,5 saniye sonra yazılır. Girişte daha çok
+XP biriktiren kopya seçilir; Ayarlar'dan "Şimdi eşitle" ve "Buluttan getir" ile
+karar değiştirilebilir. Çevrimdışıyken veri cihazda kalır.
+
 ### Veri ve gizlilik
 
-- Hesaplar ve ilerleme bu cihazda (localStorage) saklanır. Şifreler
-  PBKDF2-SHA256 (120.000 tur, kullanıcıya özel tuz) ile özetlenir.
+- Bulut açıksa hesap Firebase Authentication'da, ilerleme Firestore'da tutulur;
+  cihazda çevrimdışı kopya kalır. Kapalıysa hesap ve ilerleme bu cihazda
+  (localStorage) saklanır. Yerel şifreler PBKDF2-SHA256 (120.000 tur,
+  kullanıcıya özel tuz) ile özetlenir.
 - Ayarlar sayfasından JSON dışa aktarma, ilerleme sıfırlama ve hesap silme yapılır.
 - Kullanıcı kayıtları başka kullanıcılara gösterilmez; yönetici paneli yalnızca
   ad/e-posta/rol listesini gösterir.

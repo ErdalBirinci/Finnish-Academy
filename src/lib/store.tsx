@@ -14,6 +14,19 @@ import {
   seedDemoAccounts,
   randomId,
 } from './storage'
+import {
+  cloudEnabled,
+  cloudSignIn,
+  cloudSignUp,
+  cloudSignOut,
+  cloudPasswordReset,
+  cloudPull,
+  cloudPush,
+  cloudDeleteData,
+  cloudWatchAuth,
+  type CloudUser,
+} from './firebase'
+import { chooseSnapshot } from './sync'
 import { badges } from '../data/badges'
 import { newWordState, scheduleNext } from './srs'
 import { validateBackupPayload } from './backup'
@@ -25,22 +38,32 @@ import { nextReview, todayKey } from './mistakes'
 // Tüm kullanıcı verisi hesaba bağlı olarak bu cihazda saklanır.
 // ---------------------------------------------------------------------------
 
+interface CloudState {
+  enabled: boolean
+  status: 'idle' | 'syncing' | 'error'
+  error: string | null
+  lastSyncAt: string
+}
+
 interface Snapshot {
   account: Account | null
   data: UserData
   ready: boolean
   newBadges: string[]
+  cloud: CloudState
 }
 
 type ContentKind = 'grammar' | 'reading' | 'listening' | 'citizenship'
 
-const initAccount = typeof window === 'undefined' ? null : currentAccount()
+// Bulut modunda oturumun sahibi Firebase'dir; yerel oturum anahtarı kullanılmaz.
+const initAccount = typeof window === 'undefined' || cloudEnabled ? null : currentAccount()
 
 let state: Snapshot = {
   account: initAccount,
   data: initAccount ? loadUserData(initAccount.email) : createDefaultUser('Misafir', ''),
   ready: false,
   newBadges: [],
+  cloud: { enabled: cloudEnabled, status: 'idle', error: null, lastSyncAt: '' },
 }
 
 const listeners = new Set<() => void>()
@@ -58,8 +81,73 @@ function getSnapshot() {
   return state
 }
 
+let pushTimer: number | undefined
+let pushing = false
+
+function setCloud(patch: Partial<CloudState>) {
+  state = { ...state, cloud: { ...state.cloud, ...patch } }
+  emit()
+}
+
+function cloudAccount(user: CloudUser): Account {
+  return {
+    id: user.uid,
+    name: user.name,
+    email: user.email,
+    salt: '',
+    hash: '',
+    createdAt: new Date().toISOString(),
+  }
+}
+
+/** Yerel veriyi buluta yazar. Aynı anda tek istek gider. */
+async function pushCurrent(): Promise<boolean> {
+  if (!cloudEnabled || !state.account || pushing) return false
+  pushing = true
+  setCloud({ status: 'syncing', error: null })
+  const res = await cloudPush(state.account.id, state.account.email, state.account.name, state.data)
+  pushing = false
+  if (res.ok) {
+    setCloud({ status: 'idle', error: null, lastSyncAt: new Date().toISOString() })
+    return true
+  }
+  setCloud({ status: 'error', error: res.error ?? 'Eşitleme başarısız.' })
+  return false
+}
+
+/** Her değişiklikten sonra 1,5 saniye bekleyip tek yazma yapar. */
+function schedulePush() {
+  if (!cloudEnabled || !state.account) return
+  if (pushTimer) window.clearTimeout(pushTimer)
+  pushTimer = window.setTimeout(() => {
+    pushTimer = undefined
+    void pushCurrent()
+  }, 1500)
+}
+
+/** Giriş sonrası: bulut kopyası ile yerel kopyadan daha ileri olanı seçer. */
+async function adoptCloudUser(user: CloudUser) {
+  const acc = cloudAccount(user)
+  setCloud({ status: 'syncing', error: null })
+  const local = loadUserData(acc.email)
+  const remote = await cloudPull(user.uid)
+  const choice = chooseSnapshot(local, remote)
+  const data = choice === 'remote' && remote ? remote.payload : local
+  state = {
+    ...state,
+    account: acc,
+    data,
+    newBadges: [],
+    cloud: { ...state.cloud, status: 'idle', error: null, lastSyncAt: new Date().toISOString() },
+  }
+  emit()
+  if (choice === 'local') await pushCurrent()
+}
+
 function persist() {
-  if (state.account) saveUserData(state.account.email, state.data)
+  if (!state.account) return
+  saveUserData(state.account.email, state.data)
+  schedulePush()
 }
 
 function activeToday(data: UserData): UserData {
@@ -108,6 +196,12 @@ function resetWords(): UserData['wordStates'] {
 
 const api = {
   async login(email: string, password: string) {
+    if (cloudEnabled) {
+      const res = await cloudSignIn(email, password)
+      if (!res.ok) return { ok: false, error: res.error }
+      if (res.user) await adoptCloudUser(res.user)
+      return { ok: true }
+    }
     let res = await loginUser(email, password)
     if (!res.ok) {
       await seedDemoAccounts()
@@ -121,6 +215,12 @@ const api = {
   },
 
   async register(name: string, email: string, password: string) {
+    if (cloudEnabled) {
+      const res = await cloudSignUp(name, email, password)
+      if (!res.ok) return { ok: false, error: res.error }
+      if (res.user) await adoptCloudUser({ ...res.user, name: name.trim() || res.user.name })
+      return { ok: true }
+    }
     const res = await registerUser(name, email, password)
     if (!res.ok) return res
     const acc = currentAccount()
@@ -130,21 +230,69 @@ const api = {
   },
 
   async resetPassword(email: string, newPassword: string) {
+    if (cloudEnabled) {
+      const res = await cloudPasswordReset(email)
+      return res.ok
+        ? { ok: true, message: 'Şifre sıfırlama bağlantısı e-postanıza gönderildi.' }
+        : { ok: false, error: res.error }
+    }
     return requestPasswordReset(email, newPassword)
   },
 
   logout() {
     persist()
+    if (cloudEnabled) void cloudSignOut()
     logoutUser()
-    state = { account: null, data: createDefaultUser('Misafir', ''), ready: true, newBadges: [] }
+    state = {
+      account: null,
+      data: createDefaultUser('Misafir', ''),
+      ready: true,
+      newBadges: [],
+      cloud: { ...state.cloud, status: 'idle', error: null },
+    }
     emit()
   },
 
-  deleteAccount() {
+  async deleteAccount() {
     if (!state.account) return
+    if (cloudEnabled) await cloudDeleteData(state.account.id)
     deleteAccountData(state.account.email)
-    state = { account: null, data: createDefaultUser('Misafir', ''), ready: true, newBadges: [] }
+    if (cloudEnabled) await cloudSignOut()
+    state = {
+      account: null,
+      data: createDefaultUser('Misafir', ''),
+      ready: true,
+      newBadges: [],
+      cloud: { ...state.cloud, status: 'idle', error: null, lastSyncAt: '' },
+    }
     emit()
+  },
+
+  /** Elle eşitleme: yerel veriyi buluta gönderir. */
+  async syncNow() {
+    if (pushTimer) {
+      window.clearTimeout(pushTimer)
+      pushTimer = undefined
+    }
+    return pushCurrent()
+  },
+
+  /** Buluttaki kopyayı bu cihaza getirir; yerel değişikliklerin üzerine yazar. */
+  async pullFromCloud(): Promise<{ ok: boolean; error?: string }> {
+    if (!cloudEnabled || !state.account) return { ok: false, error: 'Bulut eşitleme kapalı.' }
+    const uid = state.account.id
+    const email = state.account.email
+    setCloud({ status: 'syncing', error: null })
+    const remote = await cloudPull(uid)
+    if (!remote) {
+      setCloud({ status: 'idle', error: 'Bulutta kayıt bulunamadı.' })
+      return { ok: false, error: 'Bulutta kayıt bulunamadı.' }
+    }
+    state = { ...state, data: remote.payload, newBadges: [] }
+    saveUserData(email, remote.payload)
+    setCloud({ status: 'idle', error: null, lastSyncAt: new Date().toISOString() })
+    emit()
+    return { ok: true }
   },
 
   renameProfile(name: string) {
@@ -387,14 +535,34 @@ export function useAcademy() {
   return { ...snapshot, ...api }
 }
 
-// İlk yükleme: demo hesapları hazırla
+// İlk yükleme: bulut açıksa Firebase oturumunu bekle, değilse demo hesapları hazırla.
 if (typeof window !== 'undefined') {
-  void seedDemoAccounts().finally(() => {
-    if (!state.ready) {
-      state = { ...state, ready: true }
-      emit()
-    }
-  })
+  if (cloudEnabled) {
+    cloudWatchAuth((user) => {
+      if (!user) {
+        state = {
+          ...state,
+          account: null,
+          data: createDefaultUser('Misafir', ''),
+          ready: true,
+          cloud: { ...state.cloud, status: 'idle' },
+        }
+        emit()
+        return
+      }
+      void adoptCloudUser(user).finally(() => {
+        state = { ...state, ready: true }
+        emit()
+      })
+    })
+  } else {
+    void seedDemoAccounts().finally(() => {
+      if (!state.ready) {
+        state = { ...state, ready: true }
+        emit()
+      }
+    })
+  }
 }
 
 export function weeklyActivity(data: UserData) {

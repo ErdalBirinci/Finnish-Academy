@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { useAcademy } from './lib/store'
 import { seedDemoAccounts } from './lib/storage'
+import { cloudEnabled } from './lib/firebase'
 import { loadContent } from './lib/content'
 import Auth from './pages/Auth'
 import Dashboard from './pages/Dashboard'
@@ -32,7 +33,7 @@ export default function App() {
   const { account, ready } = useAcademy()
 
   useEffect(() => {
-    void seedDemoAccounts()
+    if (!cloudEnabled) void seedDemoAccounts()
     void loadContent()
   }, [])
 

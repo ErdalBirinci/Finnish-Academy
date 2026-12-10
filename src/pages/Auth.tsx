@@ -5,7 +5,7 @@ import { useAcademy } from '../lib/store'
 type Mode = 'login' | 'register' | 'reset'
 
 export default function Auth() {
-  const { login, register, resetPassword } = useAcademy()
+  const { login, register, resetPassword, cloud } = useAcademy()
   const [mode, setMode] = useState<Mode>('login')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -31,7 +31,7 @@ export default function Auth() {
         const res = await resetPassword(email, password)
         if (!res.ok) setError(res.error ?? 'Şifre sıfırlanamadı.')
         else {
-          setInfo('Şifre güncellendi. Yeni şifreyle giriş yapabilirsiniz.')
+          setInfo(res.message ?? 'Şifre güncellendi. Yeni şifreyle giriş yapabilirsiniz.')
           setMode('login')
         }
       }
@@ -62,7 +62,8 @@ export default function Auth() {
           </h1>
           <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-600">
             Her ders Türkçe açıklamalı. Dilbilgisi, kelime, dinleme, okuma, konuşma, yazma, YKI denemeleri ve Finlandiya
-            toplumu bilgisi birlikte ilerler. İlerlemeniz cihazınızda güvenle saklanır.
+            toplumu bilgisi birlikte ilerler.
+            {cloud.enabled ? ' İlerlemeniz hesabınızla eşitlenir; giriş yaptığınız her cihazda aynıdır.' : ' İlerlemeniz bu cihazda güvenle saklanır.'}
           </p>
           <ul className="mt-7 grid gap-3 sm:grid-cols-2">
             {[
@@ -115,8 +116,12 @@ export default function Auth() {
           </h2>
           <p className="mt-1 text-xs text-slate-500">
             {mode === 'reset'
-              ? 'E-posta adresinizi ve yeni şifrenizi girin. Bu cihazdaki yerel hesap güncellenir.'
-              : 'Tüm ilerlemeniz bu cihazda, hesabınıza bağlı olarak saklanır.'}
+              ? cloud.enabled
+                ? 'E-posta adresinizi girin. Şifre sıfırlama bağlantısı e-postanıza gönderilir.'
+                : 'E-posta adresinizi ve yeni şifrenizi girin. Bu cihazdaki yerel hesap güncellenir.'
+              : cloud.enabled
+                ? 'İlerlemeniz hesabınızla eşitlenir; giriş yaptığınız her cihazda aynıdır.'
+                : 'Tüm ilerlemeniz bu cihazda, hesabınıza bağlı olarak saklanır.'}
           </p>
 
           <form onSubmit={submit} className="mt-5 space-y-4">
@@ -172,14 +177,16 @@ export default function Auth() {
             </button>
           </form>
 
-          <div className="mt-5 border-t border-frost pt-4">
-            <button onClick={useDemo} className="btn-secondary w-full text-xs">
-              Demo öğrenci hesabıyla incele
-            </button>
-            <p className="mt-2 text-center text-[11px] text-slate-400">
-              demo@finnishacademy.fi · demo1234
-            </p>
-          </div>
+          {!cloud.enabled && (
+            <div className="mt-5 border-t border-frost pt-4">
+              <button onClick={useDemo} className="btn-secondary w-full text-xs">
+                Demo öğrenci hesabıyla incele
+              </button>
+              <p className="mt-2 text-center text-[11px] text-slate-400">
+                demo@finnishacademy.fi · demo1234
+              </p>
+            </div>
+          )}
         </section>
       </div>
     </div>
