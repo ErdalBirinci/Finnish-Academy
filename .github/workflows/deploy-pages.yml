@@ -1,0 +1,56 @@
+# main dalina yapilan her push'ta siteyi derler ve GitHub Pages'e yayinlar.
+# Elle gh-pages guncellemesi gerekmez.
+name: GitHub Pages'e yayinla
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Ayni anda tek yayin; yeni push oncekini iptal eder.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v7
+
+      - name: Node.js kur
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Bagimliliklari kur
+        run: npm ci
+
+      - name: Pages derlemesi (alt dizin tabani + 404.html)
+        run: npm run build:pages
+
+      - name: Pages yapilandirmasi
+        uses: actions/configure-pages@v6
+
+      - name: Derlemeyi yukle
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Yayinla
+        id: deployment
+        uses: actions/deploy-pages@v5
