@@ -540,8 +540,12 @@ export default function DailySession() {
                           : 'border-frost bg-slate-50 text-slate-400'
                   }`}
                 >
-                  {isDone ? <CheckCircle2 size={12} /> : index + 1}
-                  {step.label}
+                  {isDone ? (
+                    <CheckCircle2 size={12} className="shrink-0" />
+                  ) : (
+                    <span className="tabular-nums">{index + 1}</span>
+                  )}
+                  <span>{step.label}</span>
                 </span>
               </li>
             )
