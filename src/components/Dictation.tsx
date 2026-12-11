@@ -3,13 +3,17 @@ import { CheckCircle2, Keyboard, Play, RotateCcw, Turtle, XCircle } from 'lucide
 import type { ListeningTrack } from '../types'
 import { shuffle } from '../lib/srs'
 import {
+  blankWord,
   dictationScore,
   dictationSummary,
   diffSentence,
   isPerfectDictation,
+  matchStudyWord,
   type CharPart,
   type WordDiff,
 } from '../lib/dictation'
+import { useAcademy } from '../lib/store'
+import { allStudyWords } from '../lib/vocab'
 import { speak } from '../lib/speech'
 import { insertChar } from '../lib/typing'
 import { FiCharBar } from './FiCharBar'
@@ -55,6 +59,7 @@ function wordClass(word: WordDiff, line: 'typed' | 'target'): string {
  * Ses, tarayıcının Fince seslendirmesiyle üretilir; kayıt gerekmez.
  */
 export function Dictation({ track }: { track: ListeningTrack }) {
+  const { data, recordMistakeItem, recordWord } = useAcademy()
   const lines = track.transcript
   const inputRef = useRef<HTMLInputElement | null>(null)
   const [queue, setQueue] = useState<number[]>(() => pickLines(track))
@@ -62,6 +67,7 @@ export function Dictation({ track }: { track: ListeningTrack }) {
   const [input, setInput] = useState('')
   const [result, setResult] = useState<{ words: WordDiff[]; score: number; perfect: boolean } | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [saved, setSaved] = useState<{ notebook: number; review: number } | null>(null)
   const [correctCount, setCorrectCount] = useState(0)
 
   const finished = queue.length > 0 && position >= queue.length
@@ -92,7 +98,38 @@ export function Dictation({ track }: { track: ListeningTrack }) {
     const words = diffSentence(current.fi, input)
     const perfect = isPerfectDictation(words)
     setResult({ words, score: dictationScore(words), perfect })
-    if (perfect) setCorrectCount((value) => value + 1)
+    if (perfect) {
+      setCorrectCount((value) => value + 1)
+      setSaved(null)
+      return
+    }
+
+    // Yanlış yazılan kelimeler hata defterine ve kelime tekrarına girer.
+    const study = allStudyWords(data)
+    const wrong = words.filter((word) => word.status !== 'ok' && word.status !== 'extra' && word.target)
+    const seen = new Set<string>()
+    let review = 0
+    for (const word of wrong) {
+      if (seen.has(word.target)) continue
+      seen.add(word.target)
+      const blanked = blankWord(current.fi, word.target)
+      // Cümle tek kelimeyse boşluk ipucu vermez; Türkçe karşılığı kullanılır.
+      const clue = blanked.replace(/[_\s.,!?;:]/g, '').length > 0 ? blanked : `boşluk — ${current.tr}`
+      recordMistakeItem(`Dinleme · Dikte · ${track.title}`, '/dinleme', {
+        id: `dikte-${track.id}-${word.target}`,
+        type: 'fill-blank',
+        prompt: 'Dikte: eksik kelimeyi doğru yazın',
+        finnish: clue,
+        answer: word.target,
+        explanation: `Doğrusu: ${word.target}. Cümle: ${current.fi} — ${current.tr}`,
+      })
+      const match = matchStudyWord(word.target, study)
+      if (match) {
+        recordWord(match.id, false)
+        review += 1
+      }
+    }
+    setSaved({ notebook: seen.size, review })
   }
 
   const next = () => {
@@ -100,6 +137,7 @@ export function Dictation({ track }: { track: ListeningTrack }) {
     setInput('')
     setResult(null)
     setError(null)
+    setSaved(null)
   }
 
   const restart = () => {
@@ -108,6 +146,7 @@ export function Dictation({ track }: { track: ListeningTrack }) {
     setInput('')
     setResult(null)
     setError(null)
+    setSaved(null)
     setCorrectCount(0)
   }
 
@@ -181,6 +220,7 @@ export function Dictation({ track }: { track: ListeningTrack }) {
                   onClick={() => {
                     setResult(null)
                     setInput('')
+                    setSaved(null)
                   }}
                 >
                   <RotateCcw size={13} /> Tekrar dene
@@ -240,6 +280,12 @@ export function Dictation({ track }: { track: ListeningTrack }) {
                 <p className="mt-2 text-[11px] leading-relaxed opacity-70">
                   Sarı harf = farklı yazılmış harf veya ek. Üstü çizili kelime = fazla. Noktalı kelime = eksik.
                 </p>
+                {saved && saved.notebook > 0 && (
+                  <p className="mt-1 text-[11px] font-semibold">
+                    {saved.notebook} kelime hata defterine eklendi.
+                    {saved.review > 0 && ` ${saved.review} kelime kelime tekrarına girdi.`}
+                  </p>
+                )}
               </div>
             )}
           </div>

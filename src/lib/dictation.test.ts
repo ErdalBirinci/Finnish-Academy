@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { diffSentence, dictationScore, dictationSummary, isPerfectDictation } from './dictation'
+import {
+  blankWord,
+  diffSentence,
+  dictationScore,
+  dictationSummary,
+  isPerfectDictation,
+  matchStudyWord,
+} from './dictation'
 
 const words = (diff: ReturnType<typeof diffSentence>) => diff.map((word) => word.status)
 
@@ -60,5 +67,41 @@ describe('dictationScore', () => {
 
   it('boş cevapta 0 verir', () => {
     expect(dictationScore([])).toBe(0)
+  })
+})
+
+describe('blankWord', () => {
+  it('kelimeyi boşlukla değiştirir', () => {
+    expect(blankWord('Minä olen Liisa.', 'liisa')).toBe('Minä olen ___.')
+  })
+
+  it('Fince harfli kelimeyi bulur', () => {
+    expect(blankWord('Hyvää päivää!', 'päivää')).toBe('Hyvää ___!')
+  })
+
+  it('kelimenin içindeki parçayı değiştirmez', () => {
+    expect(blankWord('Onko sinulla auto?', 'on')).toBe('___')
+  })
+})
+
+describe('matchStudyWord', () => {
+  const study = [
+    { id: 'auto', fi: 'auto' },
+    { id: 'kirjasto', fi: 'kirjasto' },
+    { id: 'on', fi: 'on' },
+  ]
+
+  it('ek alan biçimi kök kelimeyle eşleşir', () => {
+    expect(matchStudyWord('kirjastossa', study)?.id).toBe('kirjasto')
+    expect(matchStudyWord('autollako', study)?.id).toBe('auto')
+  })
+
+  it('kısa kelime yalnızca tam eşleşir', () => {
+    expect(matchStudyWord('on', study)?.id).toBe('on')
+    expect(matchStudyWord('onko', study)).toBeNull()
+  })
+
+  it('listede olmayan kelime eşleşmez', () => {
+    expect(matchStudyWord('tietokone', study)).toBeNull()
   })
 })

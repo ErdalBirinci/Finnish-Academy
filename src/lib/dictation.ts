@@ -168,6 +168,36 @@ export function isPerfectDictation(words: WordDiff[]): boolean {
   return words.length > 0 && words.every((word) => word.status === 'ok')
 }
 
+/** Cümledeki kelimeyi boşlukla değiştirir; büyük harf ve Fince harfler korunur. */
+export function blankWord(sentence: string, word: string): string {
+  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const pattern = new RegExp(`(^|\\s)${escaped}(?=[\\s.,!?;:]|$)`, 'i')
+  return pattern.test(sentence) ? sentence.replace(pattern, '$1___') : '___'
+}
+
+/**
+ * Dikte kelimesini çalışma listesindeki kelimeyle eşleştirir.
+ * Ek alan biçimler de eşleşir: "kirjastossa" → "kirjasto".
+ */
+export function matchStudyWord<T extends { id: string; fi: string }>(word: string, candidates: T[]): T | null {
+  const target = dictationWords(word).join(' ')
+  if (!target) return null
+  let best: T | null = null
+  let bestLength = 0
+  for (const candidate of candidates) {
+    const base = dictationWords(candidate.fi).join(' ')
+    if (!base) continue
+    const exact = base === target
+    const inflected = base.length >= 4 && target.startsWith(base)
+    if (!exact && !inflected) continue
+    if (base.length > bestLength) {
+      best = candidate
+      bestLength = base.length
+    }
+  }
+  return best
+}
+
 /** "3 doğru · 1 harf farkı · 1 kelime eksik" gibi kısa özet. */
 export function dictationSummary(words: WordDiff[]): string {
   const ok = words.filter((word) => word.status === 'ok').length
