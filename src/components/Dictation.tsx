@@ -114,7 +114,7 @@ export function Dictation({ track }: { track: ListeningTrack }) {
       seen.add(word.target)
       const blanked = blankWord(current.fi, word.target)
       // Cümle tek kelimeyse boşluk ipucu vermez; Türkçe karşılığı kullanılır.
-      const clue = blanked.replace(/[_\s.,!?;:]/g, '').length > 0 ? blanked : `boşluk — ${current.tr}`
+      const clue = blanked.replace(/[_\s.,!?;:]/g, '').length > 0 ? blanked : `___ — ${current.tr}`
       recordMistakeItem(`Dinleme · Dikte · ${track.title}`, '/dinleme', {
         id: `dikte-${track.id}-${word.target}`,
         type: 'fill-blank',
