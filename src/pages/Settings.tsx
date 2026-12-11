@@ -10,6 +10,9 @@ import { checkAiStatus } from '../lib/tutor'
 import { roadmapLevels } from '../data/roadmap'
 import type { CEFR } from '../types'
 import { Card, PageHeader, SuccessNote } from '../components/ui'
+import { BackupSnapshots } from '../components/BackupSnapshots'
+import { StorageHealthCard } from '../components/StorageHealthCard'
+import { AccessibilityCard } from '../components/AccessibilityCard'
 
 export default function SettingsPage() {
   const {
@@ -292,6 +295,12 @@ export default function SettingsPage() {
           </div>
         </div>
       </Card>
+
+      <AccessibilityCard />
+
+      <BackupSnapshots />
+
+      <StorageHealthCard />
 
       <Card>
         <h2 className="flex items-center gap-2 text-sm font-bold"><Users size={15} /> Tüm hesapların yedeği</h2>

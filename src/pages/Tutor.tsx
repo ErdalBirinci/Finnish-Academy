@@ -5,6 +5,8 @@ import { askTutor, checkAiStatus, type TutorMessage } from '../lib/tutor'
 import { useContent } from '../lib/content'
 import { isRecognitionSupported, listenFinnish, speak, type ListenController } from '../lib/speech'
 import { Card, PageHeader, SuccessNote } from '../components/ui'
+import { FiCharBar } from '../components/FiCharBar'
+import { insertChar } from '../lib/typing'
 
 const quickPrompts = [
   'Partitiivi konusunu Türkçe anlat.',
@@ -28,6 +30,18 @@ export default function Tutor() {
   const [search, setSearch] = useState('')
   const recRef = useRef<ListenController | null>(null)
   const endRef = useRef<HTMLDivElement | null>(null)
+  const inputRef = useRef<HTMLTextAreaElement | null>(null)
+
+  /** Fince harfi mesaj alanındaki imleç konumuna ekler. */
+  const insert = (char: string) => {
+    const el = inputRef.current
+    const result = insertChar(input, el?.selectionStart ?? null, el?.selectionEnd ?? null, char)
+    setInput(result.value)
+    requestAnimationFrame(() => {
+      el?.focus()
+      el?.setSelectionRange(result.caret, result.caret)
+    })
+  }
 
   useEffect(() => {
     void checkAiStatus().then((s) => setConfigured(s.configured))
@@ -201,6 +215,7 @@ export default function Tutor() {
                 }}
               >
                 <textarea
+                  ref={inputRef}
                   className="input min-h-[46px] flex-1 resize-none"
                   rows={1}
                   placeholder={mode === 'conversation' ? 'Fince yazın veya mikrofonu kullanın…' : 'Sorunuzu Türkçe yazın…'}
@@ -233,6 +248,7 @@ export default function Tutor() {
                   <Send size={15} />
                 </button>
               </form>
+              <FiCharBar onInsert={insert} className="mt-1.5" />
               <p className="mt-1.5 text-[10px] text-slate-400">
                 AI cevapları hata yapabilir. Dilbilgisi kurallarını ders içeriğiyle doğrulayın. Resmî sınav/vatandaşlık bilgisi için resmi kaynaklara bakın.
               </p>

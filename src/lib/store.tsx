@@ -19,6 +19,13 @@ import { newWordState, scheduleNext } from './srs'
 import { validateBackupPayload } from './backup'
 import { advanceStreak } from './streak'
 import { nextReview, todayKey } from './mistakes'
+import {
+  clearSnapshots,
+  readSnapshots,
+  restoreSnapshotData,
+  writeSnapshot,
+  type Snapshot as BackupSnapshot,
+} from './snapshots'
 
 // ---------------------------------------------------------------------------
 // Hafif küresel mağaza. React dışında tutulur, useSyncExternalStore ile okunur.
@@ -58,8 +65,24 @@ function getSnapshot() {
   return state
 }
 
+let snapshotTimer: number | undefined
+
+/** Değişikliklerden sonra 8 saniye bekleyip günlük kopya yazar. */
+function scheduleSnapshot() {
+  if (!state.account) return
+  const email = state.account.email
+  const data = state.data
+  if (snapshotTimer) window.clearTimeout(snapshotTimer)
+  snapshotTimer = window.setTimeout(() => {
+    snapshotTimer = undefined
+    writeSnapshot(email, data, 'günlük')
+  }, 8000)
+}
+
 function persist() {
-  if (state.account) saveUserData(state.account.email, state.data)
+  if (!state.account) return
+  saveUserData(state.account.email, state.data)
+  scheduleSnapshot()
 }
 
 function activeToday(data: UserData): UserData {
@@ -115,7 +138,9 @@ const api = {
     }
     if (!res.ok) return res
     const acc = currentAccount()
-    state = { ...state, account: acc, data: acc ? loadUserData(acc.email) : state.data, newBadges: [] }
+    const data = acc ? loadUserData(acc.email) : state.data
+    state = { ...state, account: acc, data, newBadges: [] }
+    if (acc) writeSnapshot(acc.email, data, 'giriş')
     emit()
     return res
   },
@@ -124,7 +149,9 @@ const api = {
     const res = await registerUser(name, email, password)
     if (!res.ok) return res
     const acc = currentAccount()
-    state = { ...state, account: acc, data: acc ? loadUserData(acc.email) : state.data, newBadges: [] }
+    const data = acc ? loadUserData(acc.email) : state.data
+    state = { ...state, account: acc, data, newBadges: [] }
+    if (acc) writeSnapshot(acc.email, data, 'giriş')
     emit()
     return res
   },
@@ -142,6 +169,7 @@ const api = {
 
   deleteAccount() {
     if (!state.account) return
+    clearSnapshots(state.account.email)
     deleteAccountData(state.account.email)
     state = { account: null, data: createDefaultUser('Misafir', ''), ready: true, newBadges: [] }
     emit()
@@ -272,8 +300,26 @@ const api = {
       profile: { ...base.profile, ...raw.profile, email: state.account.email },
       mistakeLog: Array.isArray(raw.mistakeLog) ? raw.mistakeLog : [],
     }
+    if (state.account) writeSnapshot(state.account.email, state.data, 'yedek yüklemeden önce')
     state = { ...state, data: merged, newBadges: [] }
     persist()
+    emit()
+    return { ok: true }
+  },
+
+  /** Yedek listesini döndürür (yalnızca oturumdaki hesap). */
+  snapshotList(): BackupSnapshot[] {
+    return state.account ? readSnapshots(state.account.email) : []
+  },
+
+  /** Otomatik yedeği geri yükler; mevcut verinin üzerine yazar. */
+  restoreSnapshot(id: string): { ok: boolean; error?: string } {
+    if (!state.account) return { ok: false, error: 'Önce giriş yapın.' }
+    const email = state.account.email
+    const data = restoreSnapshotData(email, id)
+    if (!data) return { ok: false, error: 'Yedek bulunamadı.' }
+    state = { ...state, data, newBadges: [] }
+    saveUserData(email, data)
     emit()
     return { ok: true }
   },
@@ -380,6 +426,7 @@ const api = {
   },
 
   resetProgress() {
+    if (state.account) writeSnapshot(state.account.email, state.data, 'sıfırlamadan önce')
     mutate((d) => ({
       ...createDefaultUser(d.profile.name, d.profile.email),
       profile: { ...d.profile },

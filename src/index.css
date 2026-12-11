@@ -199,3 +199,49 @@
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
+/* Erisilebilirlik tercihleri (Ayarlar > Erisilebilirlik).
+   rem tabanli yazi boyutlari <html> font-size ile olceklenir; varsayilan 16px. */
+html[data-font-scale='1.125'] {
+  font-size: 18px;
+}
+html[data-font-scale='1.25'] {
+  font-size: 20px;
+}
+
+/* Yuksek karsitlik: soluk metinleri ve ince kenarlari koyulastir. */
+html[data-contrast='high'] .text-slate-400,
+html[data-contrast='high'] .text-slate-500 {
+  color: #1e293b !important;
+}
+html[data-contrast='high'] .text-slate-600 {
+  color: #0f172a !important;
+}
+html[data-contrast='high'] .text-finland-300,
+html[data-contrast='high'] .muted {
+  color: #334155 !important;
+}
+html[data-contrast='high'] .border-frost,
+html[data-contrast='high'] .card {
+  border-color: #94a3b8 !important;
+}
+html[data-contrast='high'] ::placeholder {
+  color: #475569 !important;
+}
+html[data-contrast='high'] *:focus-visible {
+  outline: 3px solid #0f172a;
+  outline-offset: 2px;
+}
+
+/* Hareketi azalt: gecis ve animasyonlari kapat. */
+html[data-motion='reduced'] {
+  scroll-behavior: auto;
+}
+html[data-motion='reduced'] *,
+html[data-motion='reduced'] *::before,
+html[data-motion='reduced'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}

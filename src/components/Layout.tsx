@@ -31,6 +31,7 @@ import {
 import { useAcademy } from '../lib/store'
 import { LevelBadge } from './ui'
 import { SearchPalette } from './SearchPalette'
+import { FocusTimer } from './FocusTimer'
 
 const nav = [
   { to: '/', label: 'Ana Sayfa', icon: LayoutDashboard, end: true },
@@ -205,6 +206,7 @@ export function Layout() {
             <span className="hidden sm:inline">Ara</span>
             <kbd className="hidden rounded border border-frost bg-slate-50 px-1 text-[10px] font-medium text-slate-400 md:inline">Ctrl K</kbd>
           </button>
+          <FocusTimer />
           <div className="ml-auto flex shrink-0 items-center gap-3 text-xs font-semibold text-slate-600">
             <span className="hidden items-center gap-1 sm:flex">
               <Flame size={14} className="text-orange-500" /> {data.streakCount}

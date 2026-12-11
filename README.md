@@ -121,8 +121,9 @@ npm run validate   # içerik bütünlüğü: id tekilliği, cevap/seçenek tutar
 npm run build      # TypeScript + üretim derlemesi
 ```
 
-Birim testleri: `npm test` (Vitest, 59 test). Yedek doğrulama, hesap ayrımı, çok
-hesaplı yedek, seri dondurma, hata zamanlaması ve sınav planı test edilir.
+Birim testleri: `npm test` (Vitest, 105 test). Yedek doğrulama, hesap ayrımı, çok
+hesaplı yedek, otomatik kopyalar, depolama onarımı, erişilebilirlik, Anki/CSV,
+odak sayacı, seri dondurma, hata zamanlaması ve sınav planı test edilir.
 Tarayıcı uçtan uca testi yoktur.
 
 ## Öne çıkan araçlar
@@ -140,6 +141,17 @@ Tarayıcı uçtan uca testi yoktur.
 - **Tüm hesapların yedeği:** Ayarlar'dan bu cihazdaki bütün hesaplar tek JSON
   dosyasına indirilir. Geri yükleme birleştirir (mevcut şifreler korunur, daha
   çok XP biriktiren veri tutulur) veya dosyadaki hesaplarla değiştirir.
+- **Otomatik kopyalar:** Son 5 sürüm kendiliğinden tutulur (günde en fazla bir,
+  ayrıca sıfırlama ve yedek yüklemeden önce). Ayarlar'dan tarih seçip geri dönülür.
+- **Depolama sağlığı:** Kullanılan alan, kota yüzdesi ve bozuk kayıtlar görünür;
+  bozuk kayıt onarılmadan önce karantinaya kopyalanır.
+- **Fince yazma yardımcısı:** Yazma ve öğretmen ekranlarında ä ö å š ž düğmeleri
+  imleci bozmadan harf ekler.
+- **Erişilebilirlik:** Yazı boyutu (normal/büyük/çok büyük), yüksek karşıtlık ve
+  hareketi azaltma seçenekleri.
+- **Anki / CSV:** Kelime sayfasında `fi;tr;ornek` biçiminde içe ve dışa aktarma.
+- **Odak zamanlayıcısı:** Üst çubukta 15/25/45 dakikalık oturum; bitince istenirse
+  günlük oturuma eklenir.
 
 ## Bilinen sınırlar
 

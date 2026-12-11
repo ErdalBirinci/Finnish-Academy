@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Bot, CheckCircle2, ChevronDown, FileText, Loader2, Send, Sparkles } from 'lucide-react'
 import { writingTasks } from '../data/writing'
 import { useAcademy } from '../lib/store'
 import type { CEFR, WritingAnalysis, WritingTask } from '../types'
 import { analyzeWritingLocal, countWords } from '../lib/writing'
 import { evaluateWritingWithAi } from '../lib/tutor'
+import { insertChar } from '../lib/typing'
+import { FiCharBar } from '../components/FiCharBar'
 import { Card, EmptyState, LevelBadge, PageHeader, ProgressBar, SuccessNote, Tabs } from '../components/ui'
 
 const levels: (CEFR | 'all')[] = ['all', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2']
@@ -113,7 +115,19 @@ function WritingWorkspace({
   const [showModel, setShowModel] = useState(false)
   const [aiBusy, setAiBusy] = useState(false)
   const [aiNote, setAiNote] = useState<string | null>(null)
+  const textRef = useRef<HTMLTextAreaElement | null>(null)
   const words = countWords(text)
+
+  /** Fince harfi imleç konumuna ekler; imleç harften sonra kalır. */
+  const insert = (char: string) => {
+    const el = textRef.current
+    const result = insertChar(text, el?.selectionStart ?? null, el?.selectionEnd ?? null, char)
+    setText(result.value)
+    requestAnimationFrame(() => {
+      el?.focus()
+      el?.setSelectionRange(result.caret, result.caret)
+    })
+  }
   const inRange = words >= task.minWords && words <= task.maxWords
 
   const submit = () => {
@@ -170,12 +184,14 @@ function WritingWorkspace({
               </span>
             </div>
             <textarea
+              ref={textRef}
               className="input min-h-[240px] fi-text leading-7"
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder="Fince metninizi buraya yazın…"
               aria-label="Fince yazma metni"
             />
+            <FiCharBar onInsert={insert} className="mt-2" />
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <button className="btn-primary text-xs" onClick={submit} disabled={words < 5}>
                 <Send size={13} /> Değerlendir ve kaydet

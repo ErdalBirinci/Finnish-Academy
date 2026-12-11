@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
-import { Flag, Plus, Printer, RotateCcw, Search, Star, X } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import { Download, Flag, Plus, Printer, RotateCcw, Search, Star, Upload, X } from 'lucide-react'
 import { vocabTopics, vocabWords } from '../data/vocabulary'
 import { useAcademy } from '../lib/store'
 import { isDue, masteryPercent, shuffle, similarity } from '../lib/srs'
 import { allStudyWords, customWordId } from '../lib/vocab'
+import { downloadCsv, parseCards } from '../lib/anki'
 import type { CEFR, VocabWord } from '../types'
 import { SpeakButton } from '../components/AudioPlayer'
 import { Card, EmptyState, LevelBadge, PageHeader, ProgressBar, Tabs } from '../components/ui'
@@ -19,6 +20,9 @@ export default function Vocabulary() {
   const [limit, setLimit] = useState(60)
   const [customFi, setCustomFi] = useState('')
   const [customTr, setCustomTr] = useState('')
+  const [ankiText, setAnkiText] = useState('')
+  const [ankiMsg, setAnkiMsg] = useState<string | null>(null)
+  const ankiFileRef = useRef<HTMLInputElement | null>(null)
 
   const [session, setSession] = useState<VocabWord[] | null>(null)
   const [cardIndex, setCardIndex] = useState(0)
@@ -71,6 +75,53 @@ export default function Vocabulary() {
     const ok = similarity(typed, card.fi) >= 0.85
     setTypedResult(ok)
     setFlipped(true)
+  }
+
+  const ankiPreview = useMemo(() => (ankiText.trim() ? parseCards(ankiText) : null), [ankiText])
+
+  const importAnki = () => {
+    const parsed = parseCards(ankiText)
+    setAnkiMsg(null)
+    if (!parsed.ok) {
+      setAnkiMsg(parsed.error ?? 'Kartlar okunamadı.')
+      return
+    }
+    const existing = new Set(data.customWords.map((w) => w.fi.trim().toLowerCase()))
+    let added = 0
+    let duplicate = 0
+    for (const card of parsed.cards) {
+      const key = card.fi.trim().toLowerCase()
+      if (existing.has(key)) {
+        duplicate += 1
+        continue
+      }
+      addCustomWord(card.fi, card.tr)
+      existing.add(key)
+      added += 1
+    }
+    setAnkiMsg(
+      `${added} kelime eklendi, ${duplicate} kelime listede vardı, ${parsed.skipped} satır atlandı.` +
+        (added ? ' Kelimeler tekrar ve günlük oturumlara girer.' : ''),
+    )
+    setAnkiText('')
+  }
+
+  const exportAnki = () => {
+    if (!data.customWords.length) {
+      setAnkiMsg('Listede kelime yok. Önce kelime ekleyin veya içe aktarın.')
+      return
+    }
+    const ok = downloadCsv(data.customWords.map((w) => ({ fi: w.fi, tr: w.tr })))
+    setAnkiMsg(ok ? `${data.customWords.length} kelime CSV dosyasına indirildi.` : 'Dosya indirilemedi. Tarayıcı indirme iznini kontrol edin.')
+  }
+
+  const loadAnkiFile = async (file: File) => {
+    setAnkiMsg(null)
+    try {
+      setAnkiText(await file.text())
+    } catch {
+      setAnkiMsg('Dosya okunamadı. UTF-8 metin veya CSV seçin.')
+    }
   }
 
   const printDate = new Date().toLocaleDateString('tr-TR')
@@ -519,6 +570,59 @@ export default function Vocabulary() {
           <input className="input sm:flex-1" placeholder="Türkçe anlamı" value={customTr} onChange={(e) => setCustomTr(e.target.value)} required />
           <button className="btn-primary text-xs">Ekle</button>
         </form>
+        <div className="mt-4 rounded-xl border border-frost p-3">
+          <h3 className="flex items-center gap-1.5 text-xs font-bold text-finland-950">
+            <Upload size={13} /> Anki / CSV aktarımı
+          </h3>
+          <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+            Biçim: <code>fi;tr;ornek</code> — her satır bir kelime. Virgül veya sekme de olur. Dosya UTF-8 olmalı; ilk satır
+            başlık olabilir. En fazla 500 kelime alınır.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" className="btn-secondary text-xs" onClick={() => ankiFileRef.current?.click()}>
+              <Upload size={13} /> Dosya seç
+            </button>
+            <button type="button" className="btn-secondary text-xs" onClick={exportAnki}>
+              <Download size={13} /> Dışa aktar (CSV)
+            </button>
+            <input
+              ref={ankiFileRef}
+              type="file"
+              accept=".csv,.txt,text/csv,text/plain"
+              className="hidden"
+              onChange={(event) => {
+                const file = event.target.files?.[0]
+                event.target.value = ''
+                if (file) void loadAnkiFile(file)
+              }}
+            />
+          </div>
+          <label className="mt-3 block text-[11px] font-semibold text-slate-600" htmlFor="anki-text">
+            Ya da listeyi yapıştırın
+          </label>
+          <textarea
+            id="anki-text"
+            className="input mt-1 min-h-[84px] w-full font-mono text-xs"
+            value={ankiText}
+            onChange={(e) => setAnkiText(e.target.value)}
+            placeholder={'kirja;kitap\nvesi;su;Vesi on kylmää.'}
+            spellCheck={false}
+          />
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <button type="button" className="btn-primary text-xs" onClick={importAnki} disabled={!ankiText.trim()}>
+              İçe aktar
+            </button>
+            {ankiPreview && (
+              <span className={ankiPreview.ok ? 'text-[11px] text-slate-500' : 'text-[11px] font-semibold text-rose-600'}>
+                {ankiPreview.ok
+                  ? `${ankiPreview.cards.length} kelime hazır${ankiPreview.skipped ? `, ${ankiPreview.skipped} satır atlanacak` : ''}.`
+                  : ankiPreview.error}
+              </span>
+            )}
+          </div>
+          {ankiMsg && <p role="status" className="mt-2 text-[11px] font-semibold text-emerald-700">{ankiMsg}</p>}
+        </div>
+
         {data.customWords.length > 0 && (
           <ul className="mt-3 flex flex-wrap gap-1.5">
             {data.customWords.map((w) => (
