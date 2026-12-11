@@ -154,7 +154,8 @@
   }
   .print-sheet ol:not(.print-options) {
     list-style: decimal;
-    padding-left: 6mm;
+    /* Iki haneli numaralar sayfa kenarina tasmasin. */
+    padding-left: 9mm;
   }
   .print-sheet ul {
     list-style: disc;
@@ -475,6 +476,10 @@ html[data-theme='dark'] ::-webkit-scrollbar-thumb {
     border-color: #999 !important;
   }
   /* Koyu temada acik kalan tum metinler kagitta siyah olmali. */
+  /* color-scheme: dark kagidin cevresini koyu boyar; kagitta acik sema gerekir. */
+  html[data-theme='dark'] {
+    color-scheme: light !important;
+  }
   html[data-theme='dark'] .print-sheet,
   html[data-theme='dark'] .print-sheet * {
     color: #000 !important;

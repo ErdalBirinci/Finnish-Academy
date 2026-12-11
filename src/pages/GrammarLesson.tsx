@@ -65,11 +65,9 @@ export default function GrammarLesson() {
         <div>
           <h2>Alıştırmalar ({lesson.exercises.length})</h2>
           <ol>
-            {lesson.exercises.map((exercise, i) => (
+            {lesson.exercises.map((exercise) => (
               <li key={exercise.id} className="print-exercise">
-                <p className="print-prompt">
-                  <strong>{i + 1}.</strong> {exercise.prompt}
-                </p>
+                <p className="print-prompt">{exercise.prompt}</p>
                 {exercise.finnish && <p className="print-fi">{exercise.finnish}</p>}
                 {exercise.options && exercise.options.length > 0 && (
                   <ol className="print-options">

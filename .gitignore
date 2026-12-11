@@ -9,3 +9,4 @@ dist
 tsconfig.tsbuildinfo
 # Yonetici panelinden kaydedilen yerel icerik duzenlemeleri (kisisel veri)
 data/content-overrides.json
+print-check/
