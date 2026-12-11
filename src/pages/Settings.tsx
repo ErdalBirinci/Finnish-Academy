@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { AlertTriangle, CalendarDays, CheckCircle2, Download, Flame, KeyRound, Shield, Snowflake, Trash2, Upload } from 'lucide-react'
+import { AlertTriangle, CalendarDays, CheckCircle2, Download, Flame, KeyRound, Shield, Snowflake, Trash2, Upload, Users } from 'lucide-react'
 import { useAcademy } from '../lib/store'
 import { backupReminderText, downloadBackup, shouldRemindBackup } from '../lib/backup'
 import { freezeAvailable } from '../lib/streak'
 import { buildExamPlan, phaseLabel } from '../lib/examPlan'
+import { listAccounts } from '../lib/storage'
+import { downloadVault, exportVault, importVault } from '../lib/vault'
 import { checkAiStatus } from '../lib/tutor'
 import { roadmapLevels } from '../data/roadmap'
 import type { CEFR } from '../types'
@@ -22,6 +24,7 @@ export default function SettingsPage() {
     resetProgress,
     importUserData,
     markBackupDownloaded,
+    refreshAccount,
   } = useAcademy()
   const [name, setName] = useState(data.profile.name)
   const [saved, setSaved] = useState(false)
@@ -33,7 +36,10 @@ export default function SettingsPage() {
   const [importMsg, setImportMsg] = useState<string | null>(null)
   const [examDateInput, setExamDateInput] = useState(data.examDate ?? '')
   const [examMsg, setExamMsg] = useState<string | null>(null)
+  const [vaultMsg, setVaultMsg] = useState<string | null>(null)
+  const [replaceVault, setReplaceVault] = useState(false)
   const fileRef = useRef<HTMLInputElement | null>(null)
+  const vaultRef = useRef<HTMLInputElement | null>(null)
 
   useEffect(() => {
     void checkAiStatus().then((s) => setAiConfigured(s.configured))
@@ -68,6 +74,42 @@ export default function SettingsPage() {
     return Math.round(sum / 7)
   })()
   const suggestedGoal = ([15, 30, 45, 60] as const).find((g) => g >= weekAverage + 5) ?? 60
+
+  const exportAllAccounts = () => {
+    setVaultMsg(null)
+    const count = listAccounts().length
+    if (!count) {
+      setVaultMsg('Bu cihazda kayıtlı hesap yok.')
+      return
+    }
+    const ok = downloadVault(exportVault())
+    setVaultMsg(
+      ok
+        ? `${count} hesap tek dosyaya indirildi. Dosya şifre özetleri içerir; güvenli bir yerde saklayın.`
+        : 'Dosya indirilemedi. Tarayıcı indirme iznini kontrol edin.',
+    )
+  }
+
+  const importAllAccounts = async (file: File) => {
+    setVaultMsg(null)
+    try {
+      const payload: unknown = JSON.parse(await file.text())
+      if (replaceVault && !window.confirm('Dosyadaki hesaplar bu cihazdakilerin yerine geçecek. Dosyada olmayan hesaplar silinecek. Devam edilsin mi?')) return
+      const result = importVault(payload, replaceVault ? 'replace' : 'merge')
+      if (!result.ok || !result.summary) {
+        setVaultMsg(result.error ?? 'Hesap yedeği yüklenemedi.')
+        return
+      }
+      refreshAccount()
+      const s = result.summary
+      setVaultMsg(
+        `Hesap yedeği yüklendi: ${s.added} hesap eklendi, ${s.updated} güncellendi, ${s.skipped} atlandı.` +
+          (replaceVault ? ' Dosyada olmayan hesaplar silindi.' : ' Mevcut şifreler korundu; daha ileri veri tutuldu.'),
+      )
+    } catch {
+      setVaultMsg('Dosya okunamadı. Geçerli bir hesap yedeği seçin.')
+    }
+  }
 
   const restore = async (file: File) => {
     setImportMsg(null)
@@ -249,6 +291,46 @@ export default function SettingsPage() {
             )}
           </div>
         </div>
+      </Card>
+
+      <Card>
+        <h2 className="flex items-center gap-2 text-sm font-bold"><Users size={15} /> Tüm hesapların yedeği</h2>
+        <p className="mt-2 text-xs leading-relaxed text-slate-600">
+          Bu cihazdaki {listAccounts().length} hesabın profilini ve ilerlemesini tek JSON dosyasında toplar. Dosyayı güvenli bir
+          yerde saklayın: şifre özetlerini içerir, ama şifrelerin kendisini içermez.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button className="btn-secondary text-xs" onClick={exportAllAccounts}>
+            <Download size={14} /> Tüm hesapları indir
+          </button>
+          <button className="btn-secondary text-xs" onClick={() => vaultRef.current?.click()}>
+            <Upload size={14} /> Hesap yedeğini yükle
+          </button>
+          <input
+            ref={vaultRef}
+            type="file"
+            accept=".json,application/json"
+            className="hidden"
+            onChange={(event) => {
+              const file = event.target.files?.[0]
+              event.target.value = ''
+              if (file) void importAllAccounts(file)
+            }}
+          />
+        </div>
+        <label className="mt-3 flex items-start gap-2 text-[11px] leading-relaxed text-slate-600">
+          <input
+            type="checkbox"
+            className="mt-0.5"
+            checked={replaceVault}
+            onChange={(e) => setReplaceVault(e.target.checked)}
+          />
+          <span>
+            Dosyadaki hesaplarla değiştir. İşaretlenmezse birleştirilir: mevcut şifreler korunur, daha çok XP biriktiren veri
+            tutulur.
+          </span>
+        </label>
+        {vaultMsg && <p role="status" className="mt-2 text-xs font-semibold text-emerald-700">{vaultMsg}</p>}
       </Card>
 
       <Card>

@@ -147,6 +147,18 @@ const api = {
     emit()
   },
 
+  /** Yedek içe aktarma sonrası bellekteki hesabı ve veriyi depodan tazeler. */
+  refreshAccount() {
+    const acc = currentAccount()
+    state = {
+      ...state,
+      account: acc,
+      data: acc ? loadUserData(acc.email) : createDefaultUser('Misafir', ''),
+      newBadges: [],
+    }
+    emit()
+  },
+
   renameProfile(name: string) {
     const clean = name.trim()
     if (!clean || !state.account) return

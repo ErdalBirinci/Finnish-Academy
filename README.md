@@ -105,7 +105,9 @@ arama yapar ve AI olmadığını belirtir.
 
 - Hesaplar ve ilerleme bu cihazda (localStorage) saklanır. Şifreler
   PBKDF2-SHA256 (120.000 tur, kullanıcıya özel tuz) ile özetlenir.
-- Ayarlar sayfasından JSON dışa aktarma, ilerleme sıfırlama ve hesap silme yapılır.
+- Ayarlar sayfasından tek hesabın veya tüm hesapların JSON yedeği alınır;
+  ilerleme sıfırlama ve hesap silme yapılır. Her hesabın verisi ayrı anahtarda
+  tutulur; oturum değişince yalnızca o hesabın verisi yüklenir.
 - Kullanıcı kayıtları başka kullanıcılara gösterilmez; yönetici paneli yalnızca
   ad/e-posta/rol listesini gösterir.
 - Bulut servisi, veritabanı sunucusu veya üçüncü taraf hesap sistemi yoktur.
@@ -119,8 +121,9 @@ npm run validate   # içerik bütünlüğü: id tekilliği, cevap/seçenek tutar
 npm run build      # TypeScript + üretim derlemesi
 ```
 
-Birim testleri: `npm test` (Vitest, 54 test). Yedek doğrulama, seri dondurma, hata
-zamanlaması ve sınav planı test edilir. Tarayıcı uçtan uca testi yoktur.
+Birim testleri: `npm test` (Vitest, 59 test). Yedek doğrulama, hesap ayrımı, çok
+hesaplı yedek, seri dondurma, hata zamanlaması ve sınav planı test edilir.
+Tarayıcı uçtan uca testi yoktur.
 
 ## Öne çıkan araçlar
 
@@ -134,6 +137,9 @@ zamanlaması ve sınav planı test edilir. Tarayıcı uçtan uca testi yoktur.
   geçirme tarihi görünür.
 - **Yazdırılabilir kâğıt:** Dilbilgisi dersinde ve kelime konusunda "Yazdır"
   düğmesi; cevap anahtarı isteğe bağlıdır.
+- **Tüm hesapların yedeği:** Ayarlar'dan bu cihazdaki bütün hesaplar tek JSON
+  dosyasına indirilir. Geri yükleme birleştirir (mevcut şifreler korunur, daha
+  çok XP biriktiren veri tutulur) veya dosyadaki hesaplarla değiştirir.
 
 ## Bilinen sınırlar
 

@@ -229,17 +229,33 @@ export async function seedDemoAccounts(): Promise<void> {
   }
 }
 
-export function loadUserData(email: string): UserData {
-  const key = DATA_PREFIX + email
-  const stored = readJson<Partial<UserData> | null>(key, null)
+/** Kayitli veriyi varsayilan degerlerle birlestirir; kayit yoksa null doner. */
+export function peekUserData(email: string): UserData | null {
+  const stored = readJson<Partial<UserData> | null>(DATA_PREFIX + email, null)
+  if (!stored) return null
   const accountName = listAccounts().find((a) => a.email === email)?.name
-  if (!stored) return createDefaultUser(accountName ?? email.split('@')[0], email)
-  const base = createDefaultUser(stored.profile?.name ?? accountName ?? '', email)
+  const base = createDefaultUser(stored.profile?.name ?? accountName ?? email.split('@')[0], email)
   return {
     ...base,
     ...stored,
     profile: { ...base.profile, ...(stored.profile ?? {}) },
   }
+}
+
+export function loadUserData(email: string): UserData {
+  const stored = peekUserData(email)
+  if (stored) return stored
+  const accountName = listAccounts().find((a) => a.email === email)?.name
+  return createDefaultUser(accountName ?? email.split('@')[0], email)
+}
+
+/** Hesap kaydini ekler veya ayni e-postayla olani gunceller. */
+export function saveAccount(account: Account) {
+  const accounts = listAccounts()
+  const index = accounts.findIndex((a) => a.email === account.email)
+  if (index === -1) accounts.push(account)
+  else accounts[index] = account
+  writeJson(ACCOUNTS_KEY, accounts)
 }
 
 export function saveUserData(email: string, data: UserData) {
