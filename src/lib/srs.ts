@@ -80,7 +80,7 @@ export function similarity(a: string, b: string): number {
   return Math.max(0, Math.round((charSim * 0.65 + wordSim * 0.35) * 100) / 100)
 }
 
-function levenshtein(a: string, b: string): number {
+export function levenshtein(a: string, b: string): number {
   const m = a.length
   const n = b.length
   const dp: number[] = Array.from({ length: n + 1 }, (_, j) => j)
