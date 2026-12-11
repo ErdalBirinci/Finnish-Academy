@@ -44,10 +44,10 @@ Demo hesaplar (ilk açılışta otomatik oluşturulur):
 
 | Modül | Adet |
 | --- | --- |
-| Dilbilgisi dersi | 42 (252 alıştırma) |
+| Dilbilgisi dersi | 45 (270 alıştırma) |
 | Kelime | 480 / 30 konu |
 | Dinleme | 26 kayıt (130 soru) |
-| Okuma | 26 metin (130 soru) |
+| Okuma | 28 metin (140 soru) |
 | Konuşma senaryosu | 24 (148 tur) |
 | Yazma görevi | 22 (model cevaplı) |
 | YKI denemesi | 3 (80 görev, 4 beceri) |
@@ -121,7 +121,7 @@ npm run validate   # içerik bütünlüğü: id tekilliği, cevap/seçenek tutar
 npm run build      # TypeScript + üretim derlemesi
 ```
 
-Birim testleri: `npm test` (Vitest, 105 test). Yedek doğrulama, hesap ayrımı, çok
+Birim testleri: `npm test` (Vitest, 163 test). Yedek doğrulama, hesap ayrımı, çok
 hesaplı yedek, otomatik kopyalar, depolama onarımı, erişilebilirlik, Anki/CSV,
 odak sayacı, seri dondurma, hata zamanlaması ve sınav planı test edilir.
 Tarayıcı uçtan uca testi yoktur.
@@ -152,6 +152,17 @@ Tarayıcı uçtan uca testi yoktur.
 - **Anki / CSV:** Kelime sayfasında `fi;tr;ornek` biçiminde içe ve dışa aktarma.
 - **Odak zamanlayıcısı:** Üst çubukta 15/25/45 dakikalık oturum; bitince istenirse
   günlük oturuma eklenir.
+- **Aralıklı tekrar:** Hata defteri SM-2 benzeri aralık kullanır; vatandaşlık
+  soruları için ayrı Leitner tekrarı vardır.
+- **Telaffuz geri bildirimi:** Konuşulan metin kelime kelime karşılaştırılır;
+  eksik ve yakın kelimeler işaretlenir, Türkçe ipucu verilir.
+- **Beceri ustalığı ve rapor:** İlerleme sayfasında altı beceri çubuğu, hedefe
+  kalan süre tahmini ve yazdırılabilir ilerleme raporu bulunur.
+- **Yazdırılabilir YKI:** Her deneme, isteğe bağlı cevap anahtarıyla kâğıda
+  basılabilir.
+- **Tam metin arama:** Ders, transkript, alıştırma ve vatandaşlık içinde arama.
+- **Koyu tema ve uygulama kilidi:** Görünüm seçimi ve isteğe bağlı 4-8 haneli PIN.
+- **İçerik taslakları:** Yönetici dersi tarayıcıda düzenler, yama dosyası indirir.
 
 ## Bilinen sınırlar
 

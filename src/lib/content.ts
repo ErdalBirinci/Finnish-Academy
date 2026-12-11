@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { grammarLessons as baseLessons } from '../data/grammar'
 import type { GrammarLesson } from '../types'
+import { applyDraftLesson, readDrafts, type DraftMap } from './content-drafts'
 
 // Ders duzenlemeleri sunucuda saklanir; ogrenciye yalnizca yayindaki icerik gosterilir.
 // Sunucu yoksa uygulama paketlenen temel icerikle calismaya devam eder.
@@ -14,6 +15,7 @@ interface ContentState {
 }
 
 let state: ContentState = { overrides: {}, loading: false, saving: false, error: null, savedAt: null }
+let drafts: DraftMap = readDrafts()
 const listeners = new Set<() => void>()
 
 function set(next: Partial<ContentState>) {
@@ -31,7 +33,22 @@ function snapshot() {
 }
 
 export function allLessons(): GrammarLesson[] {
-  return baseLessons.map((lesson) => state.overrides[lesson.id] ?? lesson)
+  return baseLessons.map((lesson) => {
+    // Sunucu düzenlemesi varsa o kazanır; yoksa yerel taslak uygulanır.
+    if (state.overrides[lesson.id]) return state.overrides[lesson.id]
+    const draft = drafts[lesson.id]
+    return draft ? applyDraftLesson(lesson, draft) : lesson
+  })
+}
+
+/** Yerel taslaklar değiştikten sonra içerik abonelerini tazeler. */
+export function refreshDrafts(): void {
+  drafts = readDrafts()
+  listeners.forEach((listener) => listener())
+}
+
+export function localDraftCount(): number {
+  return Object.keys(drafts).length
 }
 
 export function publishedLessons(): GrammarLesson[] {

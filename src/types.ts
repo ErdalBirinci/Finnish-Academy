@@ -276,6 +276,10 @@ export interface MistakeItem {
   due?: string
   /** Tekrar araligi, gun cinsinden. */
   intervalDays?: number
+  /** Zorluk carpani (SM-2 benzeri); 1.3 altina inmez. */
+  ease?: number
+  /** Kac kez yanlis cozulup aralik sifirlandi. */
+  lapses?: number
 }
 
 /** Puhekieli (konusma dili) karsilastirmasi. */

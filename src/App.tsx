@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { useAcademy } from './lib/store'
@@ -27,9 +27,12 @@ import ProgressPage from './pages/Progress'
 import SettingsPage from './pages/Settings'
 import Admin from './pages/Admin'
 import { AwardToast } from './components/AwardToast'
+import { AppLock } from './components/AppLock'
+import { lockConfig, markSessionUnlocked, clearSessionUnlock, sessionUnlocked } from './lib/applock'
 
 export default function App() {
-  const { account, ready } = useAcademy()
+  const { account, ready, logout } = useAcademy()
+  const [, refreshLock] = useState(0)
 
   useEffect(() => {
     void seedDemoAccounts()
@@ -45,6 +48,23 @@ export default function App() {
   }
 
   if (!account) return <Auth />
+
+  // PIN kilidi açıksa ve bu sekmede açılmadıysa uygulamayı gösterme.
+  if (lockConfig(account.email).enabled && !sessionUnlocked(account.email)) {
+    return (
+      <AppLock
+        email={account.email}
+        onUnlock={() => {
+          markSessionUnlocked(account.email)
+          refreshLock((n) => n + 1)
+        }}
+        onLogout={() => {
+          clearSessionUnlock(account.email)
+          logout()
+        }}
+      />
+    )
+  }
 
   return (
     <>

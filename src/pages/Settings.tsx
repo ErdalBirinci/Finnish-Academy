@@ -13,6 +13,8 @@ import { Card, PageHeader, SuccessNote } from '../components/ui'
 import { BackupSnapshots } from '../components/BackupSnapshots'
 import { StorageHealthCard } from '../components/StorageHealthCard'
 import { AccessibilityCard } from '../components/AccessibilityCard'
+import { ThemeCard } from '../components/ThemeCard'
+import { AppLockCard } from '../components/AppLockCard'
 
 export default function SettingsPage() {
   const {
@@ -131,7 +133,7 @@ export default function SettingsPage() {
       <PageHeader
         kicker="Hesap ve tercihler"
         title="Ayarlar"
-        subtitle="Profilinizi, günlük hedefinizi ve verilerinizi yönetin."
+        subtitle="Sık kullanılan ayarlar üstte. Görünüm ve veri araçları katlanmış bölümlerde."
       />
 
       <div className="grid gap-5 lg:grid-cols-2">
@@ -296,11 +298,28 @@ export default function SettingsPage() {
         </div>
       </Card>
 
-      <AccessibilityCard />
+      <details className="rounded-2xl border border-frost bg-white/70 p-4">
+        <summary className="cursor-pointer text-sm font-bold text-finland-950">
+          Görünüm ve erişilebilirlik
+          <span className="ml-2 text-xs font-normal text-slate-400">Yazı boyutu, tema, karşıtlık</span>
+        </summary>
+        <div className="mt-4 space-y-5">
+          <AccessibilityCard />
+          <ThemeCard />
+        </div>
+      </details>
 
-      <BackupSnapshots />
+      <details className="rounded-2xl border border-frost bg-white/70 p-4">
+        <summary className="cursor-pointer text-sm font-bold text-finland-950">
+          Yedek, veri ve güvenlik
+          <span className="ml-2 text-xs font-normal text-slate-400">Otomatik kopya, depolama, hesap yedeği, kilit</span>
+        </summary>
+        <div className="mt-4 space-y-5">
+          <BackupSnapshots />
 
       <StorageHealthCard />
+
+      <AppLockCard />
 
       <Card>
         <h2 className="flex items-center gap-2 text-sm font-bold"><Users size={15} /> Tüm hesapların yedeği</h2>
@@ -398,6 +417,9 @@ export default function SettingsPage() {
           </div>
         </div>
       </Card>
+
+        </div>
+      </details>
 
       <Card>
         <h2 className="text-sm font-bold">AI öğretmen durumu</h2>

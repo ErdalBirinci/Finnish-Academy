@@ -1,4 +1,5 @@
 import type { ReadingText } from '../types'
+import { readingB1B2Texts } from './reading-b1b2'
 
 export const readingTexts: ReadingText[] = [
   {
@@ -3312,3 +3313,6 @@ export const readingTexts: ReadingText[] = [
     ]
   }
 ]
+
+// B1-B2 okuma metinleri sona eklenir.
+readingTexts.push(...readingB1B2Texts)

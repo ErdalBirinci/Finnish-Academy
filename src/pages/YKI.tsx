@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AlertCircle, Clock, GraduationCap, Play, RotateCcw, Trophy } from 'lucide-react'
+import { AlertCircle, Clock, GraduationCap, Play, Printer, RotateCcw, Trophy } from 'lucide-react'
 import { ykiExams } from '../data/yki'
 import { useAcademy } from '../lib/store'
 import type { Exam, ExamResult, ExamSkill } from '../types'
@@ -29,6 +29,15 @@ export default function YKI() {
   const [report, setReport] = useState<ExamResult | null>(null)
   const [timeLeft, setTimeLeft] = useState(0)
   const [timeUp, setTimeUp] = useState(false)
+  const [printExam, setPrintExam] = useState<Exam | null>(null)
+  const [printAnswers, setPrintAnswers] = useState(false)
+
+  // Yazdırma penceresi kapandıktan sonra gizli kâğıdı kaldır.
+  useEffect(() => {
+    const clear = () => setPrintExam(null)
+    window.addEventListener('afterprint', clear)
+    return () => window.removeEventListener('afterprint', clear)
+  }, [])
 
   const section = activeExam?.sections[sectionIdx]
 
@@ -85,6 +94,17 @@ export default function YKI() {
     setResults({})
     setSectionIdx(0)
   }
+
+  const printMock = (exam: Exam) => {
+    setPrintExam(exam)
+    // Kâğıt DOM'a girdikten sonra yazdırma penceresini aç.
+    window.setTimeout(() => window.print(), 150)
+  }
+
+  const answerText = (answer: string | string[]) => (Array.isArray(answer) ? answer.join(' → ') : answer)
+  const totalMinutes = printExam
+    ? Math.round(printExam.sections.reduce((sum, s) => sum + s.timeLimitSec, 0) / 60)
+    : 0
 
   if (report) {
     const pct = Math.round((report.totalScore / Math.max(1, report.maxScore)) * 100)
@@ -226,7 +246,94 @@ export default function YKI() {
   }
 
   return (
-    <div className="animate-soft-in">
+    <>
+      {printExam && (
+        <section className="print-only print-sheet">
+          <div className="print-head">
+            <p className="print-brand">Finnish Academy</p>
+            <h1>{printExam.name} — deneme sınavı</h1>
+            <p className="print-meta">
+              {printExam.level} · {new Date().toLocaleDateString('tr-TR')} · toplam ~{totalMinutes} dakika
+            </p>
+            <p className="print-meta">
+              {printExam.sections.length} bölüm ·{' '}
+              {printExam.sections.reduce((sum, s) => sum + s.questions.length, 0)} görev · 4 beceri
+            </p>
+            <p className="print-note">
+              Bu deneme Finnish Academy tarafından üretilmiş özgün bir alıştırmadır; resmî YKI sınavı değildir ve resmî belge yerine
+              geçmez. Dinleme bölümünün ses kaydı uygulamadadır; bu kâğıt sınav provası içindir.
+            </p>
+          </div>
+
+          {printExam.sections.map((s, sectionIndex) => (
+            <div key={s.id}>
+              <h2>
+                {sectionIndex + 1}. {skillLabels[s.skill]} — {s.title}
+              </h2>
+              <p className="print-meta">
+                Süre: {Math.round(s.timeLimitSec / 60)} dk · {s.questions.length} görev
+              </p>
+              <p className="print-meta">{s.instructions}</p>
+              <ol>
+                {s.questions.map((q, questionIndex) => (
+                  <li key={q.id} className="print-exercise">
+                    <p className="print-prompt">
+                      <strong>{questionIndex + 1}.</strong> {q.prompt}
+                    </p>
+                    {q.finnish && <p className="print-fi">{q.finnish}</p>}
+                    {q.options && q.options.length > 0 ? (
+                      <ol className="print-options">
+                        {q.options.map((option) => (
+                          <li key={option}>{option}</li>
+                        ))}
+                      </ol>
+                    ) : (
+                      <div className="print-lines" aria-hidden="true">
+                        {[0, 1, 2, 3].map((line) => (
+                          <span key={line} />
+                        ))}
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
+
+          {printAnswers && (
+            <div className="print-answer-key">
+              <h2>Cevap anahtarı</h2>
+              <p className="print-meta">
+                Yalnızca nesnel görevlerin cevabı yazılıdır. Açık uçlu görevlerde değerlendirme ölçütleri verilir; tek bir doğru cevap
+                yoktur.
+              </p>
+              {printExam.sections.map((s) => (
+                <div key={s.id}>
+                  <h3>{skillLabels[s.skill]}</h3>
+                  <ol>
+                    {s.questions.map((q) => (
+                      <li key={q.id} className="print-exercise">
+                        {q.options && q.options.length > 0 ? (
+                          <>
+                            <strong>{answerText(q.answer)}</strong>
+                            {q.explanation && <span className="print-explanation"> — {q.explanation}</span>}
+                          </>
+                        ) : (
+                          <span className="print-explanation">
+                            Değerlendirme ölçütü: anlamın doğruluğu, dilbilgisi, uygun uzunluk ve tutarlılık.
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      <div className="animate-soft-in no-print">
       <PageHeader
         kicker="Sınav hazırlığı"
         title="YKI Sınav Merkezi"
@@ -242,6 +349,19 @@ export default function YKI() {
           oph.fi / yki.fi adreslerini doğrulayın. Platform puanları resmî sertifika yerine geçmez.
         </p>
       </div>
+
+      <label className="mb-4 flex items-start gap-2 rounded-xl border border-frost bg-white p-3 text-xs leading-relaxed text-slate-600">
+        <input
+          type="checkbox"
+          className="mt-0.5"
+          checked={printAnswers}
+          onChange={(event) => setPrintAnswers(event.target.checked)}
+        />
+        <span>
+          Yazdırırken cevap anahtarını da ekle. Nesnel görevlerin cevabı ayrı sayfada çıkar; yazma ve konuşma görevlerinde ölçütler
+          yazılır.
+        </span>
+      </label>
 
       <div className="grid gap-4 md:grid-cols-3">
         {ykiExams.map((exam) => {
@@ -262,6 +382,13 @@ export default function YKI() {
               </ul>
               <button className="btn-primary mt-4 w-full text-xs" onClick={() => startExam(exam)}>
                 <Play size={13} /> Denemeyi başlat
+              </button>
+              <button
+                className="btn-secondary mt-2 w-full text-xs"
+                onClick={() => printMock(exam)}
+                aria-label={`${exam.name} denemesini yazdır`}
+              >
+                <Printer size={13} /> Denemeyi yazdır
               </button>
             </Card>
           )
@@ -284,6 +411,7 @@ export default function YKI() {
           </ul>
         </Card>
       )}
-    </div>
+      </div>
+    </>
   )
 }

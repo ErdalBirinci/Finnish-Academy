@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { Database, FileText, ListChecks, Save, Search, Shield, Users } from 'lucide-react'
 import { useAcademy } from '../lib/store'
 import { listAccounts } from '../lib/storage'
-import { saveLesson, useContent } from '../lib/content'
+import { refreshDrafts, saveLesson, useContent } from '../lib/content'
+import { deleteDraft, downloadPatch, exportPatch, patchJson, readDrafts, saveDraft } from '../lib/content-drafts'
 import { vocabWords, vocabTopics } from '../data/vocabulary'
 import { listeningTracks } from '../data/listening'
 import { readingTexts } from '../data/reading'
@@ -31,6 +32,7 @@ export default function Admin() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [draft, setDraft] = useState<GrammarLesson | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const [draftMsg, setDraftMsg] = useState<string | null>(null)
 
   const civic = useMemo(() => citizenQuestions, [])
   const accounts = useMemo(() => listAccounts(), [])
@@ -55,6 +57,49 @@ export default function Admin() {
     setSelectedId(lesson.id)
     setDraft(structuredClone(lesson))
     setMessage(null)
+    setDraftMsg(null)
+  }
+
+  const saveLocalDraft = () => {
+    if (!draft) return
+    setDraftMsg(null)
+    const result = saveDraft(draft.id, {
+      title: draft.title,
+      summary: draft.summary,
+      exercises: draft.exercises.map((exercise) => ({
+        id: exercise.id,
+        prompt: exercise.prompt,
+        answer: exercise.answer,
+        explanation: exercise.explanation,
+      })),
+    })
+    if (!result.ok) {
+      setDraftMsg(result.error ?? 'Taslak kaydedilemedi.')
+      return
+    }
+    refreshDrafts()
+    setDraftMsg('Yerel taslak kaydedildi. Bu cihazda hemen görünür; repoya işlemek için yamayı indirin.')
+  }
+
+  const removeLocalDraft = () => {
+    if (!draft) return
+    deleteDraft(draft.id)
+    refreshDrafts()
+    setDraftMsg('Yerel taslak silindi. Ders paketlenen içeriğe döndü.')
+  }
+
+  const downloadLocalPatch = () => {
+    const drafts = readDrafts()
+    if (!Object.keys(drafts).length) {
+      setDraftMsg('Yama için önce en az bir yerel taslak kaydedin.')
+      return
+    }
+    const ok = downloadPatch(patchJson(exportPatch(drafts)))
+    setDraftMsg(
+      ok
+        ? `${Object.keys(drafts).length} derslik yama indirildi. Dosyayı repoya ekleyip yayınlayın.`
+        : 'Yama indirilemedi. Tarayıcı indirme iznini kontrol edin.',
+    )
   }
 
   const patchDraft = (patch: Partial<GrammarLesson>) => setDraft((current) => (current ? { ...current, ...patch } : current))
@@ -131,8 +176,9 @@ export default function Admin() {
             <Card>
               <h2 className="flex items-center gap-1.5 text-sm font-bold"><Database size={15} /> İçerik durumu</h2>
               <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                Ders ve alıştırma düzenlemeleri sunucuda <code>data/content-overrides.json</code> dosyasında saklanır. Taslak dersler ve
-                taslak sorular öğrenci ekranlarında görünmez; yayınladığınızda görünür. Temel içerik değişmez, düzenlemeler onun üzerine uygulanır.
+                Ders ve alıştırma düzenlemeleri normalde sunucuda <code>data/content-overrides.json</code> dosyasında saklanır. Sunucu
+                çalışmıyorsa “Yerel taslak kaydet” ile düzenleme bu cihazda uygulanır ve “Yama indir” ile repoya taşınır. Taslak dersler
+                ve taslak sorular öğrenci ekranlarında görünmez; yayınladığınızda görünür.
               </p>
               <ul className="mt-3 space-y-1 text-[11px] text-slate-500">
                 <li>• Son kaydetme: {content.savedAt ? new Date(content.savedAt).toLocaleString('tr-TR') : 'bu oturumda yok'}</li>
@@ -210,6 +256,18 @@ export default function Admin() {
               </div>
 
               {message && <p className="mt-3 rounded-lg bg-slate-50 p-2 text-xs text-slate-700">{message}</p>}
+
+              <div className="mt-3 flex flex-wrap gap-2 border-t border-frost pt-3">
+                <button className="btn-secondary text-xs" onClick={saveLocalDraft}>Yerel taslak kaydet</button>
+                {readDrafts()[draft.id] && (
+                  <button className="btn-secondary text-xs" onClick={removeLocalDraft}>Taslağı sil</button>
+                )}
+                <button className="btn-secondary text-xs" onClick={downloadLocalPatch}>Yama indir</button>
+                <span className="self-center text-[11px] text-slate-400">
+                  Yerel taslak sunucu çalışmadan da anında uygulanır.
+                </span>
+              </div>
+              {draftMsg && <p className="mt-2 rounded-lg bg-emerald-50 p-2 text-xs text-emerald-800">{draftMsg}</p>}
 
               <div className="mt-4 grid gap-3">
                 <label className="text-xs font-semibold text-slate-600">

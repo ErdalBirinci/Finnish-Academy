@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { AlertTriangle, BookOpen, CheckCircle2, ChevronRight, Clock, ExternalLink, Landmark, ListChecks } from 'lucide-react'
+import { AlertTriangle, BookOpen, CheckCircle2, ChevronRight, Clock, ExternalLink, Landmark, ListChecks, RotateCcw, XCircle } from 'lucide-react'
 import { citizenTopics } from '../data/citizenship-topics'
 import { citizenCategories, citizenQuestions as allCitizenQuestions } from '../data/citizenship-questions'
 import { useAcademy } from '../lib/store'
@@ -8,6 +8,14 @@ import { Quiz } from '../components/Quiz'
 import { shuffle } from '../lib/srs'
 import { estimatedExamLevel } from '../lib/stats'
 import { Card, EmptyState, PageHeader, ProgressBar, Tabs, LevelBadge } from '../components/ui'
+import {
+  buildCivicQueue,
+  civicSummary,
+  loadCivicState,
+  nextCivic,
+  saveCivicState,
+  type CivicState,
+} from '../lib/civic-review'
 
 const questions = allCitizenQuestions
 
@@ -160,6 +168,7 @@ export default function Citizenship() {
 
       {view === 'topics' && (
         <>
+          <CivicReviewCard email={data.profile.email} />
           <div className="mb-4 flex flex-wrap gap-1.5">
             <button
               onClick={() => setCategory('all')}
@@ -284,6 +293,138 @@ export default function Citizenship() {
         </div>
       )}
     </div>
+  )
+}
+
+function CivicReviewCard({ email }: { email: string }) {
+  const today = new Date().toISOString().slice(0, 10)
+  const [state, setState] = useState<CivicState>(() => loadCivicState(email))
+  const [session, setSession] = useState<CitizenQuestion[] | null>(null)
+  const [index, setIndex] = useState(0)
+  const [picked, setPicked] = useState<string | null>(null)
+  const [score, setScore] = useState(0)
+  const [finished, setFinished] = useState(false)
+
+  const summary = useMemo(() => civicSummary(questions, state, today), [state, today])
+  const queue = useMemo(() => buildCivicQueue(questions, state, today), [state, today])
+
+  const start = () => {
+    const next = buildCivicQueue(questions, state, today)
+    if (!next.length) return
+    setSession(next)
+    setIndex(0)
+    setPicked(null)
+    setScore(0)
+    setFinished(false)
+  }
+
+  const answer = (option: string) => {
+    if (picked || !session) return
+    const question = session[index]
+    const correct = option === question.answer
+    setPicked(option)
+    if (correct) setScore((s) => s + 1)
+    setState((prev) => {
+      const nextState: CivicState = { ...prev, [question.id]: nextCivic(prev[question.id], correct) }
+      saveCivicState(email, nextState)
+      return nextState
+    })
+  }
+
+  const next = () => {
+    if (!session) return
+    if (index + 1 >= session.length) {
+      setFinished(true)
+      return
+    }
+    setIndex((i) => i + 1)
+    setPicked(null)
+  }
+
+  const current = session && !finished ? session[index] : null
+
+  return (
+    <Card className="mb-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="flex items-center gap-1.5 text-sm font-bold text-finland-950"><RotateCcw size={15} /> Bugünün vatandaşlık tekrarı</h2>
+          <p className="mt-1 text-xs leading-relaxed text-slate-600">
+            Doğru cevaplar daha seyrek, yanlış cevaplar yarın yeniden sorulur. Bugün {summary.due} tekrar ve {summary.fresh} yeni soru var.
+          </p>
+        </div>
+        {!session && queue.length > 0 && (
+          <button className="btn-primary text-xs" onClick={start}>
+            Tekrara başla ({queue.length} soru)
+          </button>
+        )}
+      </div>
+
+      {!session && queue.length === 0 && (
+        <p className="mt-3 rounded-xl border border-frost bg-snow px-3 py-2 text-xs text-slate-600">
+          Bugün tekrar yok. Yarın yeniden bakın; doğru cevaplar aralığı otomatik büyütür.
+        </p>
+      )}
+
+      {current && (
+        <div className="mt-4 rounded-xl border border-frost p-4">
+          <p className="text-[11px] font-semibold text-slate-500">Soru {index + 1}/{session?.length ?? 0} · doğru: {score}</p>
+          <p className="mt-1 text-sm font-semibold text-finland-950">{current.question}</p>
+          <div className="mt-3 grid gap-2">
+            {current.options.map((option) => {
+              const isAnswer = option === current.answer
+              const isPicked = option === picked
+              const tone = !picked
+                ? 'border-frost bg-white hover:bg-slate-50'
+                : isAnswer
+                  ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                  : isPicked
+                    ? 'border-rose-300 bg-rose-50 text-rose-900'
+                    : 'border-frost bg-white text-slate-500'
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  disabled={!!picked}
+                  onClick={() => answer(option)}
+                  className={`rounded-xl border px-3 py-2 text-left text-xs font-medium ${tone}`}
+                >
+                  {option}
+                </button>
+              )
+            })}
+          </div>
+          {picked && (
+            <div className="mt-3 text-xs leading-relaxed">
+              <p className={`flex items-center gap-1 font-semibold ${picked === current.answer ? 'text-emerald-700' : 'text-rose-700'}`}>
+                {picked === current.answer ? <CheckCircle2 size={13} /> : <XCircle size={13} />}
+                {picked === current.answer ? 'Doğru.' : `Yanlış. Doğru cevap: ${current.answer}`}
+              </p>
+              <p className="mt-1 text-slate-600">{current.explanation}</p>
+              <button className="btn-secondary mt-2 text-xs" onClick={next}>
+                {index + 1 >= (session?.length ?? 0) ? 'Sonucu gör' : 'Sonraki soru'}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {finished && session && (
+        <div className="mt-4 rounded-xl border border-frost bg-snow p-4">
+          <p className="text-sm font-bold text-finland-950">
+            Tekrar tamamlandı: {score}/{session.length}
+          </p>
+          <p className="mt-1 text-xs text-slate-600">
+            Doğru cevaplar {score} soruda aralığı büyüttü; yanlışlar yarın yeniden gelecek.
+          </p>
+          <div className="mt-2 flex gap-2">
+            <button className="btn-primary text-xs" onClick={start} disabled={queue.length === 0}>
+              Yeniden
+            </button>
+            <button className="btn-ghost text-xs" onClick={() => setSession(null)}>Kapat</button>
+          </div>
+        </div>
+      )}
+    </Card>
   )
 }
 

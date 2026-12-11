@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react'
-import { CheckCircle2, Info, RotateCcw, XCircle } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { CheckCircle2, Info, Mic, RotateCcw, Square, XCircle } from 'lucide-react'
 import { minimalPairs, type PairGroup } from '../data/minimal-pairs'
 import { shuffle } from '../lib/srs'
+import { compareSpoken } from '../lib/pronunciation'
+import { isRecognitionSupported, listenFinnish } from '../lib/speech'
 import { SpeakButton } from '../components/AudioPlayer'
 import { Card, PageHeader, ProgressBar, Tabs } from '../components/ui'
 
@@ -30,6 +32,8 @@ export default function Pronunciation() {
         subtitle="Fince seslerin uzunluğu anlamı değiştirir. Aşağıdaki çiftler gerçek Fince kelimelerdir: yalnızca bir harf daha uzun seslendirilir. Her iki kelimeyi dinleyin ve farkı yüksek sesle tekrar edin."
         action={<span className="chip">{minimalPairs.length} çift</span>}
       />
+
+      <SpeechPractice />
 
       <Tabs tabs={groups} active={group} onChange={setGroup} />
 
@@ -93,6 +97,187 @@ export default function Pronunciation() {
         </p>
       </Card>
     </div>
+  )
+}
+
+/** Konuşma tanıma ile kelime kelime geri bildirim. Puan tahminidir. */
+function SpeechPractice() {
+  const supported = useMemo(() => isRecognitionSupported(), [])
+  const [target, setTarget] = useState('tuuli')
+  const [heard, setHeard] = useState<string | null>(null)
+  const [listening, setListening] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const controller = useRef<{ stop: () => void } | null>(null)
+  const latest = useRef('')
+
+  useEffect(() => () => controller.current?.stop(), [])
+
+  const start = () => {
+    setError(null)
+    setHeard(null)
+    latest.current = ''
+    const c = listenFinnish(
+      (text, isFinal) => {
+        latest.current = text
+        if (isFinal && text.trim()) setHeard(text.trim())
+      },
+      (msg) => {
+        setError(msg)
+        setListening(false)
+      },
+      () => {
+        setListening(false)
+        setHeard((prev) => prev ?? (latest.current.trim() || null))
+      },
+    )
+    controller.current = c
+    setListening(Boolean(c))
+  }
+
+  const stop = () => {
+    controller.current?.stop()
+    setListening(false)
+  }
+
+  const result = heard ? compareSpoken(target, heard) : null
+  const missed = result?.words.find((w) => !w.ok)?.expected?.toLocaleLowerCase('fi-FI')
+  const pair = missed
+    ? minimalPairs.find((p) => p.short.fi.toLowerCase() === missed || p.long.fi.toLowerCase() === missed)
+    : null
+  const tone =
+    !result ? 'text-slate-500' : result.score >= 80 ? 'text-emerald-700' : result.score >= 55 ? 'text-amber-700' : 'text-rose-700'
+
+  const targets = minimalPairs.slice(0, 4).flatMap((p) => [p.short.fi, p.long.fi])
+
+  return (
+    <Card className="mt-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 className="flex items-center gap-1.5 text-sm font-bold text-finland-950">
+            <Mic size={15} /> Kelime kelime geri bildirim
+          </h2>
+          <p className="mt-1 text-xs leading-relaxed text-slate-600">
+            Bir kelime seçin veya yazın, mikrofona söyleyin. Uygulama duyduğu metni hedefle karşılaştırır ve hangi kelimede
+            takıldığınızı gösterir.
+          </p>
+        </div>
+        <span className="chip">tahmini puan</span>
+      </div>
+
+      {!supported ? (
+        <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
+          Bu tarayıcı konuşma tanımayı desteklemiyor. Chrome, Edge veya Android Chrome deneyin. Çiftleri dinleyip yüksek sesle
+          tekrar etmek yine de işe yarar.
+        </p>
+      ) : (
+        <>
+          <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Hedef kelimeler">
+            {targets.map((word) => (
+              <button
+                key={word}
+                type="button"
+                onClick={() => {
+                  setTarget(word)
+                  setHeard(null)
+                }}
+                aria-pressed={target === word}
+                className={`rounded-lg border px-2.5 py-1 text-xs font-semibold ${
+                  target === word ? 'border-finland-500 bg-finland-50 text-finland-900' : 'border-frost text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                {word}
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+            <label className="label mb-0 shrink-0" htmlFor="pron-target">
+              Hedef
+            </label>
+            <input
+              id="pron-target"
+              className="input"
+              value={target}
+              maxLength={80}
+              onChange={(e) => {
+                setTarget(e.target.value)
+                setHeard(null)
+              }}
+            />
+            <div className="flex shrink-0 gap-2">
+              {listening ? (
+                <button type="button" className="btn-secondary text-xs" onClick={stop}>
+                  <Square size={13} /> Durdur
+                </button>
+              ) : (
+                <button type="button" className="btn-primary text-xs" onClick={start} disabled={!target.trim()}>
+                  <Mic size={14} /> Sesimi kaydet
+                </button>
+              )}
+              <SpeakButton text={target} label="Dinle" />
+            </div>
+          </div>
+
+          {listening && (
+            <p role="status" className="mt-2 text-xs font-semibold text-finland-700">
+              Dinleniyor… Kelimeyi net ve tek seferde söyleyin.
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">
+              {error}
+            </p>
+          )}
+
+          {result && (
+            <div className="mt-4 rounded-xl border border-frost p-3" aria-live="polite">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className={`text-2xl font-extrabold ${tone}`}>{result.score}%</p>
+                <p className="text-[11px] text-slate-500">{result.score >= 80 ? 'Anlaşılır' : result.score >= 55 ? 'Yakın' : 'Tekrar gerekli'}</p>
+              </div>
+              <p className="mt-1 text-[11px] text-slate-500">Duyulan: “{heard}”</p>
+
+              <ul className="mt-3 flex flex-wrap gap-1.5">
+                {result.words.map((word, index) => (
+                  <li
+                    key={`${word.expected}-${index}`}
+                    className={`rounded-lg border px-2 py-1 text-xs font-semibold ${
+                      word.ok
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                        : word.nearMiss
+                          ? 'border-amber-200 bg-amber-50 text-amber-800'
+                          : 'border-rose-200 bg-rose-50 text-rose-800'
+                    }`}
+                  >
+                    {word.expected}
+                    {!word.ok && <span className="ml-1 font-normal opacity-80">{word.heard ? `(${word.heard})` : '(yok)'}</span>}
+                  </li>
+                ))}
+              </ul>
+
+              {result.tips.length > 0 && (
+                <ul className="mt-3 space-y-1 text-xs leading-relaxed text-slate-600">
+                  {result.tips.map((tip) => (
+                    <li key={tip}>• {tip}</li>
+                  ))}
+                </ul>
+              )}
+
+              {pair && (
+                <div className="mt-3 rounded-lg bg-finland-50/70 p-2.5 text-xs leading-relaxed text-finland-900">
+                  <p className="font-bold">Minimal çift: {pair.short.fi} — {pair.long.fi}</p>
+                  <p className="mt-0.5">{pair.hint}</p>
+                </div>
+              )}
+
+              <p className="mt-3 text-[11px] leading-relaxed text-slate-400">
+                Bu puan tarayıcının konuşma tanımasına dayanır; resmî telaffuz değerlendirmesi değildir.
+              </p>
+            </div>
+          )}
+        </>
+      )}
+    </Card>
   )
 }
 

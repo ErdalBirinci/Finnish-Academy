@@ -1,4 +1,4 @@
-import { Award, Download, Flame, Target, TrendingUp, Zap } from 'lucide-react'
+import { Award, Download, Flame, Printer, Target, TrendingUp, Zap } from 'lucide-react'
 import { useAcademy, weeklyActivity } from '../lib/store'
 import { badges } from '../data/badges'
 import { useContent } from '../lib/content'
@@ -13,6 +13,10 @@ import {
   writingScore,
 } from '../lib/stats'
 import { downloadBackup } from '../lib/backup'
+import { estimateMastery, forecastExamReadiness } from '../lib/mastery'
+import { buildReport, formatReportDate } from '../lib/report'
+import { readingTexts } from '../data/reading'
+import { listeningTracks } from '../data/listening'
 import { Card, PageHeader, ProgressBar, SkillBars, Stat } from '../components/ui'
 
 export default function ProgressPage() {
@@ -36,9 +40,86 @@ export default function ProgressPage() {
   const totalGrammar = grammarLessons.length
   const grammarDone = Object.keys(data.completedGrammar).length
   const studiedWords = Object.keys(data.wordStates).length
+  const mastery = estimateMastery(data)
+  const forecast = forecastExamReadiness(data)
+  const report = buildReport(data, new Date(), 30, {
+    grammar: totalGrammar,
+    reading: readingTexts.length,
+    listening: listeningTracks.length,
+  })
 
   return (
-    <div className="animate-soft-in">
+    <>
+      <section className="print-only print-sheet">
+        <p className="print-meta">FINNISH ACADEMY — ÖĞRENCİ İLERLEME RAPORU</p>
+        <h1>{data.profile.name}</h1>
+        <p className="print-meta">
+          Dönem: {formatReportDate(report.period.from)} – {formatReportDate(report.period.to)} ({report.period.days} gün)
+        </p>
+        <h2>Özet</h2>
+        <p>
+          {report.totals.minutes} dakika · {report.totals.sessions} oturum · {report.totals.activeDays} aktif gün ·{' '}
+          toplam {report.totals.xp} XP · seviye {data.profile.level}
+        </p>
+        <h2>Beceriler</h2>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '10pt' }}>
+          <thead>
+            <tr>
+              <th style={{ textAlign: 'left', borderBottom: '0.5pt solid #999', padding: '1mm' }}>Beceri</th>
+              <th style={{ textAlign: 'right', borderBottom: '0.5pt solid #999', padding: '1mm' }}>Tamamlanan</th>
+              <th style={{ textAlign: 'right', borderBottom: '0.5pt solid #999', padding: '1mm' }}>Puan</th>
+            </tr>
+          </thead>
+          <tbody>
+            {report.bySkill.map((s) => (
+              <tr key={s.key}>
+                <td style={{ padding: '1mm' }}>{s.label}</td>
+                <td style={{ textAlign: 'right', padding: '1mm' }}>
+                  {s.done}
+                  {s.total ? ` / ${s.total}` : ''}
+                </td>
+                <td style={{ textAlign: 'right', padding: '1mm' }}>%{s.score}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <h2>Zayıf alanlar</h2>
+        {report.weakest.length === 0 ? (
+          <p>Henüz ölçülecek kadar çalışma kaydı yok.</p>
+        ) : (
+          <ul>
+            {report.weakest.map((s) => (
+              <li key={s.key}>
+                {s.label}: %{s.score} — {s.hint}
+              </li>
+            ))}
+          </ul>
+        )}
+        <h2>Son sınavlar</h2>
+        {report.recentExams.length === 0 ? (
+          <p>Kayıtlı deneme sınavı yok.</p>
+        ) : (
+          <ul>
+            {report.recentExams.map((e) => (
+              <li key={`${e.name}-${e.date}`}>
+                {formatReportDate(e.date)} · {e.name}: %{e.percent}
+              </li>
+            ))}
+          </ul>
+        )}
+        <h2>Sonraki adımlar</h2>
+        <ol>
+          {report.nextSteps.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+        <p className="print-note">
+          Bu rapor uygulamadaki kayıtlardan üretilmiştir; resmî YKI sonucu veya seviye belgesi değildir. Veriler yalnızca bu
+          cihazda tutulur.
+        </p>
+      </section>
+
+      <div className="animate-soft-in no-print">
       <PageHeader
         kicker="Kişisel veriler"
         title="İlerlemem"
@@ -100,6 +181,91 @@ export default function ProgressPage() {
             <p>Konuşma oturumu: {data.speakingSessions.length}</p>
             <p>Sınav: {data.examResults.length}</p>
           </div>
+        </Card>
+      </div>
+
+      <div className="mt-5">
+        <Card>
+          <h2 className="text-sm font-bold">Beceri ustalığı</h2>
+          <p className="mt-1 text-xs leading-relaxed text-slate-500">
+            Tamamlanan içerik, puanlar ve son çalışma gününe göre tahmini ustalık. Yüzde, resmî seviye değildir.
+          </p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            {mastery.map((skill) => (
+              <div key={skill.key}>
+                <div className="mb-1 flex items-baseline justify-between gap-2 text-xs">
+                  <span className="font-medium text-slate-700">
+                    {skill.label}
+                    <span className="ml-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                      {skill.confidence === 'high' ? 'güçlü kanıt' : skill.confidence === 'medium' ? 'orta kanıt' : 'az kanıt'}
+                    </span>
+                  </span>
+                  <span className="font-semibold text-finland-800">%{skill.mastery}</span>
+                </div>
+                <ProgressBar value={skill.mastery} max={100} />
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-400">{skill.evidence}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-5 rounded-xl border border-frost p-4">
+            <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">Hedefe kalan</h3>
+            <p className="mt-2 text-sm font-semibold text-finland-950">
+              {forecast.estimatedLevel} → {forecast.targetLevel} · genel ustalık %{forecast.overallMastery}
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600">
+              {forecast.daysToTarget === null
+                ? 'Tahmin için yeterli çalışma kaydı yok.'
+                : forecast.daysToTarget === 0
+                  ? 'Hedef ustalık düzeyine ulaştınız.'
+                  : `Tahmini süre: ${forecast.daysToTarget} gün.`}
+              {forecast.daysUntilExam !== null && ` Sınava ${Math.max(0, forecast.daysUntilExam)} gün.`}
+              {forecast.onTrack === true && ' Mevcut hız yeterli görünüyor.'}
+              {forecast.onTrack === false && ' Mevcut hız hedefe yetmiyor.'}
+            </p>
+            <ul className="mt-3 list-disc space-y-1 pl-4 text-[11px] leading-relaxed text-slate-500">
+              {forecast.assumptions.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </div>
+          <p className="mt-3 text-[11px] leading-relaxed text-slate-400">
+            Tahmin, kayıtlı alıştırmalara dayanır; resmî YKI sonucu veya seviye belgesi değildir.
+          </p>
+        </Card>
+      </div>
+
+      <div className="mt-5">
+        <Card>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="flex items-center gap-2 text-sm font-bold"><Printer size={15} /> İlerleme raporu</h2>
+              <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                Son {report.period.days} günün özeti: {report.totals.minutes} dakika, {report.totals.activeDays} aktif gün,{' '}
+                {report.totals.sessions} oturum. Rapor öğrenci adıyla birlikte yazdırılabilir.
+              </p>
+            </div>
+            <button className="btn-secondary text-xs" onClick={() => window.print()} aria-label="İlerleme raporunu yazdır">
+              <Printer size={14} /> Yazdır
+            </button>
+          </div>
+          <div className="mt-3 grid gap-2 text-[11px] leading-relaxed text-slate-600 sm:grid-cols-2">
+            <p>
+              <strong>Dönem:</strong> {formatReportDate(report.period.from)} – {formatReportDate(report.period.to)}
+            </p>
+            <p>
+              <strong>Zayıf alan:</strong>{' '}
+              {report.weakest[0] ? `${report.weakest[0].label} (%${report.weakest[0].score})` : 'Henüz yeterli kayıt yok'}
+            </p>
+          </div>
+          <ul className="mt-2 list-disc space-y-1 pl-4 text-[11px] leading-relaxed text-slate-500">
+            {report.nextSteps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ul>
+          <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+            Kâğıt çıktısında yalnızca rapor görünür; menü, grafik ve düğmeler gizlenir.
+          </p>
         </Card>
       </div>
 
@@ -182,6 +348,7 @@ export default function ProgressPage() {
           )}
         </Card>
       </div>
-    </div>
+      </div>
+    </>
   )
 }

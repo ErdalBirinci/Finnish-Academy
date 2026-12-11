@@ -5,6 +5,7 @@ import { useAcademy } from '../lib/store'
 import { Quiz } from '../components/Quiz'
 import { Card, EmptyState, PageHeader, ProgressBar } from '../components/ui'
 import { isMistakeDue, mistakeBreakdown } from '../lib/mistakes'
+import { buildReviewQueue, reviewStateLabel, reviewStateOf } from '../lib/review'
 import type { ExerciseType, MistakeItem } from '../types'
 
 const SESSION_SIZE = 10
@@ -45,10 +46,11 @@ export default function MistakeNotebook() {
   }, [data.mistakeLog])
 
   const startSession = (onlyDue = true) => {
-    const pool = data.mistakeLog.filter((item) => (onlyDue ? isMistakeDue(item) : true))
-    const queue = [...pool]
-      .sort((a, b) => (a.due ?? '').localeCompare(b.due ?? '') || a.reviewedCount - b.reviewedCount)
-      .slice(0, SESSION_SIZE)
+    const queue = onlyDue
+      ? buildReviewQueue(data.mistakeLog, undefined, SESSION_SIZE)
+      : [...data.mistakeLog]
+          .sort((a, b) => (a.due ?? '').localeCompare(b.due ?? '') || a.reviewedCount - b.reviewedCount)
+          .slice(0, SESSION_SIZE)
     wrongIds.current = new Set()
     setSummary(null)
     setSession(queue)
@@ -196,13 +198,18 @@ export default function MistakeNotebook() {
                   {group.items.map((item) => (
                     <li key={item.id} className="flex items-start gap-3 py-3">
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs font-semibold text-finland-950">{item.exercise.prompt}</p>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="text-xs font-semibold text-finland-950">{item.exercise.prompt}</p>
+                          <span className="chip border border-frost bg-slate-50 !px-1.5 !py-0 text-[10px] text-slate-600">
+                            {reviewStateLabel[reviewStateOf(item)]}
+                          </span>
+                        </div>
                         {item.exercise.finnish && (
                           <p className="fi-text mt-0.5 text-xs text-slate-500">{item.exercise.finnish}</p>
                         )}
                         <p className="mt-1 text-[11px] text-slate-400">
                           {new Date(item.date).toLocaleDateString('tr-TR')} · yanlış {item.wrongCount} · tekrar{' '}
-                          {item.reviewedCount}
+                          {item.reviewedCount} · aralık {item.intervalDays ?? 0} gün
                           {' · '}
                           {isMistakeDue(item) ? (
                             <span className="font-semibold text-amber-700">bugün tekrar</span>
@@ -260,8 +267,9 @@ export default function MistakeNotebook() {
               )}
             </div>
             <p className="mt-3 text-[11px] leading-relaxed text-slate-400">
-              Tekrar aralığı doğru cevap oranına göre uzar (en fazla 60 gün). Yüksek oranda doğru çözülen soru daha seyrek,
-              yanlış çözülen soru yarın yeniden sorulur.
+              Doğru cevap aralığı büyütür: 1 gün, 3 gün, sonra zorluk çarpanıyla çarpılır (en fazla 120 gün). Yanlış cevap
+              aralığı 1 güne düşürür ve çarpanı 1.3'e kadar indirir. Her oturumda önce gecikmiş kayıtlar, sonra hiç tekrar
+              edilmemişler sorulur.
             </p>
           </Card>
         </>

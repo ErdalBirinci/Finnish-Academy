@@ -18,7 +18,8 @@ import { badges } from '../data/badges'
 import { newWordState, scheduleNext } from './srs'
 import { validateBackupPayload } from './backup'
 import { advanceStreak } from './streak'
-import { nextReview, todayKey } from './mistakes'
+import { todayKey } from './mistakes'
+import { nextSchedule } from './review'
 import {
   clearSnapshots,
   readSnapshots,
@@ -269,10 +270,7 @@ const api = {
         results.has(m.id)
           ? {
               ...m,
-              ...nextReview(
-                { intervalDays: m.intervalDays ?? 1, reviewedCount: m.reviewedCount },
-                results.get(m.id) ? 1 : 0,
-              ),
+              ...nextSchedule(m, Boolean(results.get(m.id))),
             }
           : m,
       ),

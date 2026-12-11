@@ -1,8 +1,10 @@
 import type { GrammarLesson } from '../types'
+import { grammarB1B2Lessons } from './grammar-b1b2'
 
 // Finnish Academy dilbilgisi veritabani.
 // Tum aciklamalar Turkce, ornekler Fince ve Turkce cevirileriyle.
-// Seviye dagilimi: A0 6, A1 9, A2 7, B1 7, B2 6, C1 5, C2 2 (toplam 42 ders).
+// Seviye dagilimi: A0 6, A1 9, A2 7, B1 9, B2 7, C1 5, C2 2 (toplam 45 ders).
+// B1-B2 genisletme dersleri grammar-b1b2.ts dosyasindan sona eklenir.
 
 export const grammarLessons: GrammarLesson[] = [
   {
@@ -5244,3 +5246,6 @@ export const grammarLessons: GrammarLesson[] = [
     ],
   },
 ]
+
+// Yeni B1-B2 icerigi mevcut dersleri bozmadan sona eklenir.
+grammarLessons.push(...grammarB1B2Lessons)

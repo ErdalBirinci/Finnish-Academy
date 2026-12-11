@@ -175,6 +175,15 @@
     break-before: page;
     page-break-before: always;
   }
+  /* Açık uçlu görevler için yazı çizgileri (ekranda görünmez). */
+  .print-lines {
+    margin: 2mm 0 0;
+  }
+  .print-lines span {
+    display: block;
+    height: 8mm;
+    border-bottom: 0.4pt solid #999;
+  }
   .print-explanation {
     font-size: 9.5pt;
     color: #333;
@@ -244,4 +253,126 @@ html[data-motion='reduced'] *::after {
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
+}
+
+/* Koyu tema (Ayarlar > Gorunum). Seciciler mevcut Tailwind siniflarini ezer;
+   varsayilan acik gorunum degismez. */
+html[data-theme='dark'] {
+  color-scheme: dark;
+}
+html[data-theme='dark'] body {
+  background-color: #0b1220;
+  color: #e5edf8;
+}
+html[data-theme='dark'] .card {
+  background-color: #111a2b;
+  border-color: #24344d;
+  box-shadow: none;
+}
+html[data-theme='dark'] header,
+html[data-theme='dark'] aside {
+  background-color: #0d1626;
+  border-color: #24344d;
+}
+html[data-theme='dark'] .bg-white,
+html[data-theme='dark'] .bg-white\/90,
+html[data-theme='dark'] .bg-white\/80 {
+  background-color: #111a2b;
+}
+html[data-theme='dark'] .bg-snow {
+  background-color: #0b1220;
+}
+html[data-theme='dark'] .bg-slate-50,
+html[data-theme='dark'] .bg-slate-100 {
+  background-color: #16233a;
+}
+html[data-theme='dark'] .bg-finland-50,
+html[data-theme='dark'] .bg-finland-100 {
+  background-color: #16304d;
+}
+html[data-theme='dark'] .text-finland-950,
+html[data-theme='dark'] .text-finland-900,
+html[data-theme='dark'] .text-finland-800 {
+  color: #e8f0fb;
+}
+html[data-theme='dark'] .text-finland-700,
+html[data-theme='dark'] .text-finland-600,
+html[data-theme='dark'] .text-finland-500 {
+  color: #9ec7ea;
+}
+html[data-theme='dark'] .text-finland-400,
+html[data-theme='dark'] .text-finland-300 {
+  color: #7ea6c9;
+}
+html[data-theme='dark'] .text-slate-900,
+html[data-theme='dark'] .text-slate-800,
+html[data-theme='dark'] .text-slate-700 {
+  color: #e2e8f0;
+}
+html[data-theme='dark'] .text-slate-600 {
+  color: #c3cddc;
+}
+html[data-theme='dark'] .text-slate-500 {
+  color: #a3b3c9;
+}
+html[data-theme='dark'] .text-slate-400 {
+  color: #8b9cb4;
+}
+html[data-theme='dark'] .border-frost,
+html[data-theme='dark'] .border-slate-100,
+html[data-theme='dark'] .border-slate-200 {
+  border-color: #26364f;
+}
+html[data-theme='dark'] .input,
+html[data-theme='dark'] input,
+html[data-theme='dark'] select,
+html[data-theme='dark'] textarea {
+  background-color: #0f1a2b;
+  color: #e5edf8;
+  border-color: #2b3b55;
+}
+html[data-theme='dark'] ::placeholder {
+  color: #7086a3;
+}
+html[data-theme='dark'] .btn-secondary {
+  background-color: #152238;
+  color: #dbe6f5;
+  border-color: #2b3b55;
+}
+html[data-theme='dark'] .btn-secondary:hover {
+  background-color: #1b2c45;
+}
+html[data-theme='dark'] .btn-ghost {
+  color: #9ec7ea;
+}
+html[data-theme='dark'] .btn-ghost:hover {
+  background-color: #16233a;
+}
+html[data-theme='dark'] .chip {
+  color: #d5e2f2;
+}
+html[data-theme='dark'] table thead {
+  color: #a3b3c9;
+}
+html[data-theme='dark'] *:focus-visible {
+  outline-color: #7fb6e2;
+  ring-offset-color: #0b1220;
+}
+html[data-theme='dark'] ::-webkit-scrollbar-thumb {
+  background: #2f4462;
+}
+
+/* Kagit ciktisi her zaman acik kalir. */
+@media print {
+  html[data-theme='dark'] body,
+  html[data-theme='dark'] .card,
+  html[data-theme='dark'] .bg-white,
+  html[data-theme='dark'] .bg-snow,
+  html[data-theme='dark'] input,
+  html[data-theme='dark'] select,
+  html[data-theme='dark'] textarea {
+    background: #fff !important;
+    color: #000 !important;
+    border-color: #999 !important;
+  }
 }

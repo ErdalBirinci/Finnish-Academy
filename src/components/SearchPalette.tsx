@@ -1,7 +1,18 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CornerDownLeft, Search } from 'lucide-react'
-import { searchAll } from '../lib/search'
+import { getSearchIndex, search } from '../lib/search-index'
+
+/** Sonuç metninden sorguya yakın kısa bir parça çıkarır. */
+function snippet(text: string, query: string): string {
+  const clean = text.replace(/\s+/g, ' ').trim()
+  const token = query.trim().split(/\s+/)[0]?.toLocaleLowerCase('tr') ?? ''
+  const at = token ? clean.toLocaleLowerCase('tr').indexOf(token) : -1
+  if (at < 0) return clean.slice(0, 120)
+  const start = Math.max(0, at - 40)
+  const end = Math.min(clean.length, start + 120)
+  return `${start > 0 ? '…' : ''}${clean.slice(start, end)}${end < clean.length ? '…' : ''}`
+}
 
 const shortcuts = [
   { label: 'Dilbilgisi', path: '/dilbilgisi' },
@@ -16,7 +27,7 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
 
-  const hits = useMemo(() => (query.trim() ? searchAll(query, 20) : []), [query])
+  const hits = useMemo(() => (query.trim() ? search(getSearchIndex(), query, 20) : []), [query])
 
   useEffect(() => {
     if (!open) return
@@ -130,7 +141,7 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold text-finland-950">{hit.title}</span>
                       <span className="mt-0.5 block text-xs leading-relaxed text-slate-500 [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] overflow-hidden">
-                        {hit.subtitle}
+                        {snippet(hit.text, query)}
                       </span>
                     </span>
                     {index === active && <CornerDownLeft size={14} className="mt-1 shrink-0 text-slate-400" />}
