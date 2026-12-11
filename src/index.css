@@ -468,6 +468,36 @@ html[data-theme='dark'] .text-slate-500 {
 html[data-theme='dark'] .text-slate-400 {
   color: #8b9cb4;
 }
+/* Saydamlik ekli renkler (or. text-finland-900/80) ayri bir siniftir; temel
+   renk kurali bunlari kapsamaz. Bu yuzden sinif adi parcasina gore eslenir.
+   Menu baglantilari bu bicimi kullanir; eslenmezse koyu zeminde gorunmez. */
+html[data-theme='dark'] [class*='text-finland-9'],
+html[data-theme='dark'] [class*='text-finland-8'] {
+  color: #e8f0fb;
+}
+html[data-theme='dark'] [class*='text-slate-900/'],
+html[data-theme='dark'] [class*='text-slate-800/'],
+html[data-theme='dark'] [class*='text-slate-700/'] {
+  color: #e2e8f0;
+}
+html[data-theme='dark'] [class*='text-amber-900/'] {
+  color: #f3d59a;
+}
+/* Uzerine gelme (hover) zeminleri: acik pastel kutu koyu esdegerine doner. */
+html[data-theme='dark'] [class*='hover:bg-finland-50']:hover,
+html[data-theme='dark'] [class*='hover:bg-finland-100']:hover {
+  background-color: #16304d;
+}
+html[data-theme='dark'] [class*='hover:bg-slate-50']:hover,
+html[data-theme='dark'] [class*='hover:bg-slate-100']:hover {
+  background-color: #16233a;
+}
+html[data-theme='dark'] .border-finland-100,
+html[data-theme='dark'] .border-finland-200,
+html[data-theme='dark'] [class*='border-finland-100/'],
+html[data-theme='dark'] [class~='border-finland-200/60'] {
+  border-color: #24344d;
+}
 html[data-theme='dark'] .border-frost,
 html[data-theme='dark'] .border-slate-100,
 html[data-theme='dark'] .border-slate-200 {
