@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 export type PrintBlock = {
   key: string
   node: ReactNode
-  /** Sayfanın altbilgisinde görünen bölüm etiketi. */
+  /** Devam sayfalarının üst satırında görünen bölüm etiketi. */
   tag?: string
   /** Bu parça yeni sayfada başlar. */
   newPage?: boolean
@@ -12,14 +12,12 @@ export type PrintBlock = {
 
 type PrintPage = { blocks: PrintBlock[]; tags: string[] }
 
-// A4 (210 x 297 mm) - @page kenar boşluğu 14 mm yatay, 16 mm dikey.
 const MM = 96 / 25.4
-const PAGE_WIDTH_MM = 182
-const PAGE_CONTENT_MM = 250
-const FOOTER_SLACK_PX = 2
+// Kâğıt iç alanı: A4'te 265 mm, Letter'da 247 mm. Bölme en küçük alana göre
+// yapılır; altbilgiye de yer kalır.
+const PAGE_LIMIT_PX = 238 * MM
 
 function paginate(blocks: PrintBlock[], heights: number[]): PrintPage[] {
-  const max = PAGE_CONTENT_MM * MM - FOOTER_SLACK_PX
   const pages: PrintPage[] = []
   let current: PrintPage = { blocks: [], tags: [] }
   let used = 0
@@ -27,7 +25,7 @@ function paginate(blocks: PrintBlock[], heights: number[]): PrintPage[] {
   blocks.forEach((block, index) => {
     const height = heights[index] ?? 0
     const needsBreak = block.newPage && current.blocks.length > 0
-    const overflows = current.blocks.length > 0 && used + height > max
+    const overflows = current.blocks.length > 0 && used + height > PAGE_LIMIT_PX
     if (needsBreak || overflows) {
       pages.push(current)
       current = { blocks: [], tags: [] }
@@ -38,88 +36,74 @@ function paginate(blocks: PrintBlock[], heights: number[]): PrintPage[] {
     used += height
   })
 
-  if (current.blocks.length > 0 || pages.length === 0) pages.push(current)
+  if (current.blocks.length > 0) pages.push(current)
   return pages
 }
 
-const pageSignature = (pages: PrintPage[]) =>
+const signature = (pages: PrintPage[]) =>
   pages.map((page) => page.blocks.map((block) => block.key).join(',')).join('|')
 
+const pageContext = (title: string, page: PrintPage) => [title, ...page.tags].join(' · ')
+
+function Block({ block }: { block: PrintBlock }) {
+  return <div className="print-block">{block.node}</div>
+}
+
 /**
- * Kâğıdı sabit yükseklikte sayfalara böler ve her sayfaya
- * "Sayfa X / Y" altbilgisi ile bölüm etiketi yazar.
+ * Kâğıdı yaprak başına bir sayfaya böler ve her sayfaya "Sayfa X / Y" yazar.
+ * Ölçüm yoksa içerik tek akışta basılır; kâğıt boş çıkmaz.
  */
 export function PrintPages({ title, blocks }: { title: string; blocks: PrintBlock[] }) {
   const measureRef = useRef<HTMLDivElement | null>(null)
   const [pages, setPages] = useState<PrintPage[]>([])
 
-  const [, setFontReady] = useState(0)
-
-  // Inter yazı tipi sonradan yüklenirse ölçüler değişir: bir kez daha böl.
   useLayoutEffect(() => {
+    const host = measureRef.current
+    if (!host) return
+
+    const measure = () => {
+      const heights = Array.from(host.children, (child) => child.getBoundingClientRect().height)
+      // Ölçüm güvenilmezse (0 yükseklik) sayfa bölmeyiz.
+      if (heights.length === 0 || heights.some((height) => height <= 0)) return
+      setPages((prev) => {
+        const next = paginate(blocks, heights)
+        return signature(prev) === signature(next) ? prev : next
+      })
+    }
+
+    measure()
+    // Inter yazı tipi sonradan yüklenirse ölçüler değişir: bir kez daha böl.
     let alive = true
     void document.fonts?.ready.then(() => {
-      if (alive) setFontReady((count) => count + 1)
+      if (alive) measure()
     })
     return () => {
       alive = false
     }
-  }, [])
-
-  useLayoutEffect(() => {
-    const host = measureRef.current
-    if (!host) return
-    const heights = Array.from(host.children).map((child) => child.getBoundingClientRect().height)
-    // Ölçüm güvenilmezse (0 yükseklik) sayfa bölmeyiz; içerik tek akışta basılır.
-    if (heights.length === 0 || heights.some((height) => !(height > 0))) return
-    setPages((prev) => {
-      const next = paginate(blocks, heights)
-      return pageSignature(prev) === pageSignature(next) ? prev : next
-    })
   })
 
   return (
     <>
       <div ref={measureRef} className="print-measure print-sheet" aria-hidden="true">
         {blocks.map((block) => (
-          <div key={block.key} className="print-block">
-            {block.node}
-          </div>
+          <Block key={block.key} block={block} />
         ))}
       </div>
 
-      <section className="print-only print-sheet print-paged">
-        {/* Ölçüm henüz yoksa kâğıt boş basılmasın: tüm içerik tek akışta çıkar. */}
-        {pages.length === 0 &&
-          blocks.map((block) => (
-            <div key={block.key} className="print-block">
-              {block.node}
-            </div>
-          ))}
-        {pages.map((page, pageIndex) => (
-          <div key={pageIndex} className="print-page">
-            {pageIndex > 0 && (
-              <p className="print-page-run">
-                {title}
-                {page.tags.length > 0 ? ` · ${page.tags.join(' · ')}` : ''}
-              </p>
-            )}
-            {page.blocks.map((block) => (
-              <div key={block.key} className="print-block">
-                {block.node}
+      <section className="print-only print-sheet">
+        {pages.length === 0
+          ? blocks.map((block) => <Block key={block.key} block={block} />)
+          : pages.map((page, index) => (
+              <div key={index} className="print-page">
+                {index > 0 && <p className="print-page-run">{pageContext(title, page)}</p>}
+                {page.blocks.map((block) => (
+                  <Block key={block.key} block={block} />
+                ))}
+                <p className="print-page-foot">
+                  Sayfa {index + 1} / {pages.length}
+                </p>
               </div>
             ))}
-            <div className="print-page-foot">
-              <span className="print-page-foot-label">
-                {title}
-                {page.tags.length > 0 ? ` · ${page.tags.join(' · ')}` : ''}
-              </span>
-              <span>
-                Sayfa {pageIndex + 1} / {Math.max(1, pages.length)}
-              </span>
-            </div>
-          </div>
-        ))}
       </section>
     </>
   )

@@ -116,9 +116,6 @@
   color: #000;
   font-size: 11pt;
 }
-  .print-sheet * {
-    box-shadow: none !important;
-  }
   .print-brand {
     font-size: 10pt;
     font-weight: 700;
@@ -170,7 +167,6 @@
   }
   .print-exercise {
     break-inside: avoid;
-    page-break-inside: avoid;
     margin: 0 0 3mm;
   }
   .print-options {
@@ -183,10 +179,6 @@
   }
   .print-prompt {
     margin: 0;
-  }
-  .print-answer-key {
-    break-before: page;
-    page-break-before: always;
   }
   /* Açık uçlu görevler için yazı çizgileri (ekranda görünmez). */
   .print-lines {
@@ -227,16 +219,17 @@
   .print-measure {
     display: none !important;
   }
-  /* Her kâğıt sayfası tek bir A4 sayfasıdır; sayfalar karışmaz. */
+  /* Her kâğıt sayfası tek bir yapraktır; sayfalar karışmaz.
+     100vh yazdırmada sayfanın iç alanıdır: A4'te 265 mm, Letter'da 247 mm.
+     Üst sınır 246 mm: kâğıt ne olursa olsun kutu tek yaprağa sığar. */
   .print-page {
     position: relative;
-    height: 264mm;
+    height: 100vh;
+    max-height: 246mm;
     break-after: page;
-    page-break-after: always;
   }
   .print-page:last-child {
     break-after: auto;
-    page-break-after: auto;
   }
   /* Devam sayfalarının üst satırı: hangi kâğıt, hangi bölüm. */
   .print-page-run {
@@ -248,24 +241,18 @@
     text-transform: uppercase;
     letter-spacing: 0.06em;
   }
-  /* Altbilgi: kâğıt adı, bölüm ve "Sayfa X / Y". */
+  /* Altbilgi: "Sayfa X / Y". */
   .print-page-foot {
     position: absolute;
     right: 0;
     bottom: 0;
     left: 0;
-    display: flex;
-    justify-content: space-between;
-    gap: 4mm;
+    margin: 0;
     padding-top: 1.2mm;
     border-top: 0.4pt solid #666;
     font-size: 8pt;
     color: #333;
-  }
-  .print-page-foot-label {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    text-align: right;
   }
 }
 
