@@ -66,8 +66,6 @@ export function currentAccount(): Account | null {
 export interface AuthResult {
   ok: boolean
   error?: string
-  /** Basarili islemde kullaniciya gosterilecek ek bilgi. */
-  message?: string
 }
 
 export async function registerUser(name: string, email: string, password: string): Promise<AuthResult> {
