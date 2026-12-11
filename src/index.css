@@ -540,3 +540,264 @@ html[data-theme='dark'] ::-webkit-scrollbar-thumb {
     color: #000 !important;
   }
 }
+
+/* Karşılama (giriş) ekranı: derinlikli, koyu ve cam görünümlü tasarım.
+   Kurallar yalnızca .welcome-* sınıflarını etkiler; diğer sayfalar değişmez. */
+.welcome-stage {
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+  isolation: isolate;
+  color: #e8f1fb;
+  background:
+    radial-gradient(1100px 700px at 10% -12%, #0f2c4a 0%, transparent 62%),
+    radial-gradient(900px 620px at 94% 4%, #2b1a4d 0%, transparent 58%),
+    radial-gradient(760px 700px at 58% 112%, #06303a 0%, transparent 62%),
+    #050b16;
+}
+.welcome-stage :focus-visible {
+  outline: 2px solid #7de3ff;
+  outline-offset: 2px;
+}
+.welcome-aura {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+.welcome-orb {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(64px);
+  opacity: 0.5;
+  animation: welcome-drift 20s ease-in-out infinite alternate;
+}
+.welcome-orb--teal {
+  width: 34rem;
+  height: 34rem;
+  left: -9rem;
+  top: -8rem;
+  background: radial-gradient(circle at 32% 32%, #22d3ee, #0e7490 58%, transparent 72%);
+}
+.welcome-orb--violet {
+  width: 30rem;
+  height: 30rem;
+  right: -7rem;
+  top: 2rem;
+  background: radial-gradient(circle at 62% 42%, #a78bfa, #4c1d95 60%, transparent 74%);
+  animation-delay: -7s;
+}
+.welcome-grid {
+  position: absolute;
+  right: -10%;
+  bottom: -16%;
+  left: -10%;
+  height: 62%;
+  background-image:
+    linear-gradient(to right, rgba(148, 197, 255, 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 197, 255, 0.16) 1px, transparent 1px);
+  background-size: 64px 64px;
+  transform: perspective(720px) rotateX(66deg);
+  transform-origin: bottom center;
+  -webkit-mask-image: linear-gradient(to top, #000 8%, transparent 82%);
+  mask-image: linear-gradient(to top, #000 8%, transparent 82%);
+}
+
+.welcome-glass {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.03) 46%, rgba(255, 255, 255, 0.07));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 34px 70px -28px rgba(2, 8, 20, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+.welcome-gradient-text {
+  background: linear-gradient(100deg, #8ef0da 0%, #6fd0ff 46%, #c9b3ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* 3D kahraman kart: arkada iki katman, hafif eğik duruş. */
+.welcome-tilt {
+  perspective: 1400px;
+  perspective-origin: 40% 40%;
+}
+.welcome-card3d {
+  position: relative;
+  border-radius: 1.4rem;
+  transform-style: preserve-3d;
+  transform: rotateY(-13deg) rotateX(7deg);
+  transition: transform 0.6s ease;
+}
+.welcome-tilt:hover .welcome-card3d {
+  transform: rotateY(-6deg) rotateX(3deg);
+}
+.welcome-card3d::before,
+.welcome-card3d::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 1.4rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.01));
+}
+.welcome-card3d::before {
+  transform: translateZ(-44px) translate(10px, 12px) rotate(-1deg);
+  opacity: 0.75;
+}
+.welcome-card3d::after {
+  transform: translateZ(-86px) translate(20px, 24px) rotate(-2deg);
+  opacity: 0.5;
+}
+
+.welcome-chip3d {
+  position: absolute;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: 0.8rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #ecf6ff;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.05));
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 20px 34px -20px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: welcome-float 9s ease-in-out infinite;
+}
+
+.welcome-tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 0.9rem;
+  background: rgba(4, 12, 24, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.welcome-tab {
+  flex: 1;
+  white-space: nowrap;
+  border-radius: 0.7rem;
+  padding: 0.45rem 0.3rem;
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: rgba(198, 214, 234, 0.72);
+  transition: color 0.15s ease, background 0.15s ease;
+}
+@media (min-width: 640px) {
+  .welcome-tab {
+    padding: 0.45rem 0.5rem;
+    font-size: 0.72rem;
+  }
+}
+.welcome-tab:hover {
+  color: #ffffff;
+}
+.welcome-tab[aria-selected='true'] {
+  color: #06172b;
+  background: linear-gradient(180deg, #eaf6ff, #b9dcf7);
+  box-shadow: 0 10px 20px -12px rgba(185, 220, 247, 0.9), inset 0 1px 0 #ffffff;
+}
+
+.welcome-label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(190, 210, 232, 0.8);
+}
+.welcome-field {
+  width: 100%;
+  border-radius: 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(6, 14, 26, 0.55);
+  padding: 0.7rem 0.9rem;
+  font-size: 0.875rem;
+  color: #f1f6fc;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+.welcome-field::placeholder {
+  color: rgba(200, 215, 235, 0.45);
+}
+.welcome-field:focus {
+  outline: none;
+  border-color: rgba(56, 189, 248, 0.75);
+  background: rgba(6, 14, 26, 0.78);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+}
+
+.welcome-cta {
+  width: 100%;
+  border-radius: 0.9rem;
+  padding: 0.78rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #04121f;
+  background: linear-gradient(180deg, #7ef0dc, #35c9e8 46%, #4b9bff);
+  box-shadow: 0 16px 32px -14px rgba(53, 201, 232, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 -2px 0 rgba(4, 18, 31, 0.18);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+.welcome-cta:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+}
+.welcome-cta:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 8px 18px -12px rgba(53, 201, 232, 0.7), inset 0 2px 6px rgba(4, 18, 31, 0.22);
+}
+.welcome-cta:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.welcome-ghost {
+  width: 100%;
+  border-radius: 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  padding: 0.65rem 1rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #d6e6f7;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.welcome-ghost:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+@keyframes welcome-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(3rem, 2rem, 0) scale(1.08);
+  }
+}
+@keyframes welcome-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome-orb,
+  .welcome-chip3d {
+    animation: none;
+  }
+  .welcome-card3d,
+  .welcome-tilt:hover .welcome-card3d {
+    transform: none;
+    transition: none;
+  }
+}
+html[data-motion='reduced'] .welcome-orb,
+html[data-motion='reduced'] .welcome-chip3d {
+  animation: none;
+}
