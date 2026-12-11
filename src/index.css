@@ -152,8 +152,16 @@
   .print-sheet li {
     line-height: 1.45;
   }
-  .print-sheet ol {
+  .print-sheet ol:not(.print-options) {
+    list-style: decimal;
     padding-left: 6mm;
+  }
+  .print-sheet ul {
+    list-style: disc;
+    padding-left: 6mm;
+  }
+  .print-sheet li::marker {
+    color: #000;
   }
   .print-exercise {
     break-inside: avoid;
@@ -276,19 +284,110 @@ html[data-theme='dark'] aside {
 }
 html[data-theme='dark'] .bg-white,
 html[data-theme='dark'] .bg-white\/90,
-html[data-theme='dark'] .bg-white\/80 {
+html[data-theme='dark'] .bg-white\/80,
+html[data-theme='dark'] [class~='bg-white/95'],
+html[data-theme='dark'] [class~='bg-white/85'],
+html[data-theme='dark'] [class~='bg-white/70'],
+html[data-theme='dark'] [class~='bg-white/60'] {
   background-color: #111a2b;
 }
 html[data-theme='dark'] .bg-snow {
   background-color: #0b1220;
 }
 html[data-theme='dark'] .bg-slate-50,
-html[data-theme='dark'] .bg-slate-100 {
+html[data-theme='dark'] .bg-slate-100,
+html[data-theme='dark'] .bg-slate-200,
+html[data-theme='dark'] [class~='bg-slate-50/50'],
+html[data-theme='dark'] [class~='bg-slate-50/60'] {
   background-color: #16233a;
 }
 html[data-theme='dark'] .bg-finland-50,
-html[data-theme='dark'] .bg-finland-100 {
+html[data-theme='dark'] .bg-finland-100,
+html[data-theme='dark'] .bg-finland-200,
+html[data-theme='dark'] [class~='bg-finland-50/40'],
+html[data-theme='dark'] [class~='bg-finland-50/50'],
+html[data-theme='dark'] [class~='bg-finland-50/60'],
+html[data-theme='dark'] [class~='bg-finland-50/70'] {
   background-color: #16304d;
+}
+/* Beyazdan acik maviye gecisli kartlar koyu temada duz yuzey olur. */
+html[data-theme='dark'] .bg-gradient-to-b {
+  background-image: none;
+  background-color: #111a2b;
+}
+/* Durum renkleri: acik pastel kutular koyu esdegerine doner, yazi okunur kalir. */
+html[data-theme='dark'] .bg-amber-50,
+html[data-theme='dark'] [class~='bg-amber-50/60'] {
+  background-color: #37270f;
+}
+html[data-theme='dark'] .bg-amber-100 {
+  background-color: #46330f;
+}
+html[data-theme='dark'] .text-amber-900,
+html[data-theme='dark'] [class~='text-amber-900/90'],
+html[data-theme='dark'] .text-amber-800 {
+  color: #f3d59a;
+}
+html[data-theme='dark'] .text-amber-700 {
+  color: #ecc27c;
+}
+html[data-theme='dark'] .bg-emerald-50 {
+  background-color: #10291f;
+}
+html[data-theme='dark'] .bg-emerald-100 {
+  background-color: #163a2b;
+}
+html[data-theme='dark'] .text-emerald-900,
+html[data-theme='dark'] .text-emerald-800 {
+  color: #9fe6c4;
+}
+html[data-theme='dark'] .text-emerald-700,
+html[data-theme='dark'] .text-emerald-600 {
+  color: #7fd9b1;
+}
+html[data-theme='dark'] .bg-rose-50 {
+  background-color: #35151f;
+}
+html[data-theme='dark'] .bg-rose-100 {
+  background-color: #431a27;
+}
+html[data-theme='dark'] .text-rose-900,
+html[data-theme='dark'] .text-rose-800 {
+  color: #f7b3c0;
+}
+html[data-theme='dark'] .text-rose-700,
+html[data-theme='dark'] .text-rose-600 {
+  color: #f491a4;
+}
+html[data-theme='dark'] .bg-indigo-50 {
+  background-color: #1c2247;
+}
+html[data-theme='dark'] .text-indigo-700 {
+  color: #bfc3fa;
+}
+html[data-theme='dark'] .bg-teal-50 {
+  background-color: #0f2a27;
+}
+html[data-theme='dark'] .text-teal-700 {
+  color: #8fdfd0;
+}
+html[data-theme='dark'] .border-amber-200,
+html[data-theme='dark'] .border-amber-300 {
+  border-color: #6e4f1c;
+}
+html[data-theme='dark'] .border-emerald-200,
+html[data-theme='dark'] .border-emerald-300 {
+  border-color: #2b5c46;
+}
+html[data-theme='dark'] .border-rose-200,
+html[data-theme='dark'] .border-rose-300 {
+  border-color: #6b2a3b;
+}
+html[data-theme='dark'] .border-indigo-200 {
+  border-color: #3a4585;
+}
+html[data-theme='dark'] .border-teal-200 {
+  border-color: #2c5f58;
 }
 html[data-theme='dark'] .text-finland-950,
 html[data-theme='dark'] .text-finland-900,
@@ -374,5 +473,15 @@ html[data-theme='dark'] ::-webkit-scrollbar-thumb {
     background: #fff !important;
     color: #000 !important;
     border-color: #999 !important;
+  }
+  /* Koyu temada acik kalan tum metinler kagitta siyah olmali. */
+  html[data-theme='dark'] .print-sheet,
+  html[data-theme='dark'] .print-sheet * {
+    color: #000 !important;
+    border-color: #999 !important;
+  }
+  html[data-theme='dark'] table thead,
+  html[data-theme='dark'] table thead th {
+    color: #000 !important;
   }
 }

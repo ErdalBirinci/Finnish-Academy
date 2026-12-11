@@ -268,18 +268,16 @@ export default function YKI() {
           {printExam.sections.map((s, sectionIndex) => (
             <div key={s.id}>
               <h2>
-                {sectionIndex + 1}. {skillLabels[s.skill]} — {s.title}
+                {sectionIndex + 1}. {s.title}
               </h2>
               <p className="print-meta">
-                Süre: {Math.round(s.timeLimitSec / 60)} dk · {s.questions.length} görev
+                Beceri: {skillLabels[s.skill]} · Süre: {Math.round(s.timeLimitSec / 60)} dk · {s.questions.length} görev
               </p>
               <p className="print-meta">{s.instructions}</p>
               <ol>
-                {s.questions.map((q, questionIndex) => (
+                {s.questions.map((q) => (
                   <li key={q.id} className="print-exercise">
-                    <p className="print-prompt">
-                      <strong>{questionIndex + 1}.</strong> {q.prompt}
-                    </p>
+                    <p className="print-prompt">{q.prompt}</p>
                     {q.finnish && <p className="print-fi">{q.finnish}</p>}
                     {q.options && q.options.length > 0 ? (
                       <ol className="print-options">

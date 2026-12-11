@@ -129,7 +129,7 @@ export default function Vocabulary() {
 
   return (
     <>
-      {view === 'topics' && filtered.length > 0 && (
+      {view === 'topics' && topic && filtered.length > 0 && (
         <section className="print-only print-sheet">
           <div className="print-head">
             <p className="print-brand">Finnish Academy</p>

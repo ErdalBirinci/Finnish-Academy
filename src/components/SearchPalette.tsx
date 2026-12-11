@@ -9,8 +9,17 @@ function snippet(text: string, query: string): string {
   const token = query.trim().split(/\s+/)[0]?.toLocaleLowerCase('tr') ?? ''
   const at = token ? clean.toLocaleLowerCase('tr').indexOf(token) : -1
   if (at < 0) return clean.slice(0, 120)
-  const start = Math.max(0, at - 40)
-  const end = Math.min(clean.length, start + 120)
+  // Parçayı kelime ortasından kesme: sınırları en yakın boşluğa taşı.
+  let start = Math.max(0, at - 40)
+  if (start > 0) {
+    const space = clean.indexOf(' ', start)
+    if (space > 0 && space < at) start = space + 1
+  }
+  let end = Math.min(clean.length, start + 120)
+  if (end < clean.length) {
+    const space = clean.lastIndexOf(' ', end)
+    if (space > start + 40) end = space
+  }
   return `${start > 0 ? '…' : ''}${clean.slice(start, end)}${end < clean.length ? '…' : ''}`
 }
 
@@ -153,7 +162,7 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
         </div>
 
         <div className="flex items-center justify-between gap-2 border-t border-frost px-4 py-2 text-[10px] font-semibold text-slate-400">
-          <span>{hits.length > 0 ? `${hits.length} sonuç` : 'Tüm içerikte arama'}</span>
+          <span>{hits.length > 0 ? (hits.length >= 20 ? 'İlk 20 sonuç' : `${hits.length} sonuç`) : 'Tüm içerikte arama'}</span>
           <span className="hidden sm:block">↑ ↓ seç · Enter aç</span>
         </div>
       </div>
