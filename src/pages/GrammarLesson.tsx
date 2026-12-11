@@ -6,6 +6,7 @@ import { useAcademy } from '../lib/store'
 import { Quiz } from '../components/Quiz'
 import { SpeakButton } from '../components/AudioPlayer'
 import { Card, EmptyState, LevelBadge, PageHeader, ProgressBar, ScoreBadge } from '../components/ui'
+import { PrintPages, type PrintBlock } from '../components/PrintPages'
 import { levelOrder, roadmapLevels } from '../data/roadmap'
 
 export default function GrammarLesson() {
@@ -35,10 +36,11 @@ export default function GrammarLesson() {
   const printDate = new Date().toLocaleDateString('tr-TR')
   const answerText = (answer: string | string[]) => (Array.isArray(answer) ? answer.join(' → ') : answer)
 
-  return (
-    <>
-      {/* Yalnızca kâğıt çıktısında görünen çalışma kâğıdı. Cevaplar varsayılan olarak yoktur. */}
-      <section className="print-only print-sheet">
+  // Kâğıt: başlık, bölümler ve her alıştırma ayrı parçadır; numaralar devam eder.
+  const printBlocks: PrintBlock[] = [
+    {
+      key: 'head',
+      node: (
         <div className="print-head">
           <p className="print-brand">Finnish Academy</p>
           <h1>{lesson.title}</h1>
@@ -48,53 +50,79 @@ export default function GrammarLesson() {
           <p className="print-meta">Kaynak: Finnish Academy — Dilbilgisi Akademisi</p>
           <p className="print-note">Öğrenci kâğıdında cevap anahtarı yoktur. Cevaplar öğretmen/öğrenci için ayrı verilir.</p>
         </div>
-
-        <div>
+      ),
+    },
+    {
+      key: 'summary',
+      node: (
+        <>
           <h2>Ders özeti</h2>
           <p>{lesson.summary}</p>
-          {lesson.sections.map((section) => (
-            <div key={section.heading}>
-              <h3>{section.heading}</h3>
-              {section.body.split('\n\n').map((paragraph, i) => (
-                <p key={i}>{paragraph}</p>
-              ))}
-            </div>
+        </>
+      ),
+    },
+    ...lesson.sections.map((section) => ({
+      key: `section-${section.heading}`,
+      node: (
+        <>
+          <h3>{section.heading}</h3>
+          {section.body.split('\n\n').map((paragraph, i) => (
+            <p key={i}>{paragraph}</p>
           ))}
-        </div>
-
-        <div>
-          <h2>Alıştırmalar ({lesson.exercises.length})</h2>
-          <ol>
-            {lesson.exercises.map((exercise) => (
-              <li key={exercise.id} className="print-exercise">
-                <p className="print-prompt">{exercise.prompt}</p>
-                {exercise.finnish && <p className="print-fi">{exercise.finnish}</p>}
-                {exercise.options && exercise.options.length > 0 && (
-                  <ol className="print-options">
-                    {exercise.options.map((option) => (
-                      <li key={option}>{option}</li>
-                    ))}
-                  </ol>
-                )}
-              </li>
-            ))}
+        </>
+      ),
+    })),
+    ...lesson.exercises.map((exercise, index) => ({
+      key: `ex-${exercise.id}`,
+      tag: 'Alıştırmalar',
+      node: (
+        <>
+          {index === 0 && <h2>Alıştırmalar ({lesson.exercises.length})</h2>}
+          <ol start={index + 1}>
+            <li className="print-exercise">
+              <p className="print-prompt">{exercise.prompt}</p>
+              {exercise.finnish && <p className="print-fi">{exercise.finnish}</p>}
+              {exercise.options && exercise.options.length > 0 && (
+                <ol className="print-options">
+                  {exercise.options.map((option) => (
+                    <li key={option}>{option}</li>
+                  ))}
+                </ol>
+              )}
+            </li>
           </ol>
-        </div>
+        </>
+      ),
+    })),
+  ]
 
-        {printAnswers && (
-          <div className="print-answer-key">
-            <h2>Cevap anahtarı</h2>
-            <ol>
-              {lesson.exercises.map((exercise) => (
-                <li key={exercise.id} className="print-exercise">
-                  <strong>{answerText(exercise.answer)}</strong>
-                  {exercise.explanation && <span className="print-explanation"> — {exercise.explanation}</span>}
-                </li>
-              ))}
-            </ol>
-          </div>
-        )}
-      </section>
+  if (printAnswers) {
+    printBlocks.push({
+      key: 'key-head',
+      newPage: true,
+      tag: 'Cevap anahtarı',
+      node: <h2>Cevap anahtarı</h2>,
+    })
+    lesson.exercises.forEach((exercise, index) => {
+      printBlocks.push({
+        key: `key-${exercise.id}`,
+        tag: 'Cevap anahtarı',
+        node: (
+          <ol start={index + 1}>
+            <li className="print-exercise">
+              <strong>{answerText(exercise.answer)}</strong>
+              {exercise.explanation && <span className="print-explanation"> — {exercise.explanation}</span>}
+            </li>
+          </ol>
+        ),
+      })
+    })
+  }
+
+  return (
+    <>
+      {/* Yalnızca kâğıt çıktısında görünen çalışma kâğıdı. Cevaplar varsayılan olarak yoktur. */}
+      <PrintPages title={lesson.title} blocks={printBlocks} />
 
       <div className="animate-soft-in no-print">
         <PageHeader

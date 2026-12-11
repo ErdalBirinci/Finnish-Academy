@@ -108,10 +108,14 @@
   .print-only {
     display: block !important;
   }
-  .print-sheet {
-    color: #000;
-    font-size: 11pt;
-  }
+}
+
+/* Kâğıt tipografisi ekranda da tanımlıdır: sayfa bölme ölçümü aynı ölçülerle
+   yapılır. Kâğıt bölümleri ekranda gizlidir (.print-only). */
+.print-sheet {
+  color: #000;
+  font-size: 11pt;
+}
   .print-sheet * {
     box-shadow: none !important;
   }
@@ -203,6 +207,65 @@
   .print-sheet a {
     color: #000;
     text-decoration: none;
+  }
+
+/* Bölünmeyen kâğıt parçası. Ölçüm kabı görünmez; yazdırmada hiç basılmaz. */
+.print-block {
+  display: flow-root;
+}
+.print-measure {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  width: 182mm;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+
+@media print {
+  .print-measure {
+    display: none !important;
+  }
+  /* Her kâğıt sayfası tek bir A4 sayfasıdır; sayfalar karışmaz. */
+  .print-page {
+    position: relative;
+    height: 264mm;
+    break-after: page;
+    page-break-after: always;
+  }
+  .print-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+  /* Devam sayfalarının üst satırı: hangi kâğıt, hangi bölüm. */
+  .print-page-run {
+    margin: 0 0 3mm;
+    padding-bottom: 1mm;
+    border-bottom: 0.4pt solid #bbb;
+    font-size: 8pt;
+    color: #444;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  /* Altbilgi: kâğıt adı, bölüm ve "Sayfa X / Y". */
+  .print-page-foot {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 4mm;
+    padding-top: 1.2mm;
+    border-top: 0.4pt solid #666;
+    font-size: 8pt;
+    color: #333;
+  }
+  .print-page-foot-label {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 }
 

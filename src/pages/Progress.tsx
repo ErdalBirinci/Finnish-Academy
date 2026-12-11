@@ -18,6 +18,7 @@ import { buildReport, formatReportDate } from '../lib/report'
 import { readingTexts } from '../data/reading'
 import { listeningTracks } from '../data/listening'
 import { Card, PageHeader, ProgressBar, SkillBars, Stat } from '../components/ui'
+import { PrintPages, type PrintBlock } from '../components/PrintPages'
 
 export default function ProgressPage() {
   const { data, account, markBackupDownloaded } = useAcademy()
@@ -48,77 +49,126 @@ export default function ProgressPage() {
     listening: listeningTracks.length,
   })
 
-  return (
-    <>
-      <section className="print-only print-sheet">
-        <p className="print-meta">FINNISH ACADEMY — ÖĞRENCİ İLERLEME RAPORU</p>
-        <h1>{data.profile.name}</h1>
-        <p className="print-meta">
-          Dönem: {formatReportDate(report.period.from)} – {formatReportDate(report.period.to)} ({report.period.days} gün)
-        </p>
-        <h2>Özet</h2>
-        <p>
-          {report.totals.minutes} dakika · {report.totals.sessions} oturum · {report.totals.activeDays} aktif gün ·{' '}
-          toplam {report.totals.xp} XP · seviye {data.profile.level}
-        </p>
-        <h2>Beceriler</h2>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '10pt' }}>
-          <thead>
-            <tr>
-              <th style={{ textAlign: 'left', borderBottom: '0.5pt solid #999', padding: '1mm' }}>Beceri</th>
-              <th style={{ textAlign: 'right', borderBottom: '0.5pt solid #999', padding: '1mm' }}>Tamamlanan</th>
-              <th style={{ textAlign: 'right', borderBottom: '0.5pt solid #999', padding: '1mm' }}>Puan</th>
-            </tr>
-          </thead>
-          <tbody>
-            {report.bySkill.map((s) => (
-              <tr key={s.key}>
-                <td style={{ padding: '1mm' }}>{s.label}</td>
-                <td style={{ textAlign: 'right', padding: '1mm' }}>
-                  {s.done}
-                  {s.total ? ` / ${s.total}` : ''}
-                </td>
-                <td style={{ textAlign: 'right', padding: '1mm' }}>%{s.score}</td>
+  // Kâğıt: her başlık ve tablo ayrı parçadır; her sayfaya numara yazılır.
+  const printBlocks: PrintBlock[] = [
+    {
+      key: 'head',
+      node: (
+        <>
+          <p className="print-meta">FINNISH ACADEMY — ÖĞRENCİ İLERLEME RAPORU</p>
+          <h1>{data.profile.name}</h1>
+          <p className="print-meta">
+            Dönem: {formatReportDate(report.period.from)} – {formatReportDate(report.period.to)} ({report.period.days} gün)
+          </p>
+        </>
+      ),
+    },
+    {
+      key: 'summary',
+      node: (
+        <>
+          <h2>Özet</h2>
+          <p>
+            {report.totals.minutes} dakika · {report.totals.sessions} oturum · {report.totals.activeDays} aktif gün · toplam{' '}
+            {report.totals.xp} XP · seviye {data.profile.level}
+          </p>
+        </>
+      ),
+    },
+    {
+      key: 'skills',
+      node: (
+        <>
+          <h2>Beceriler</h2>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '10pt' }}>
+            <thead>
+              <tr>
+                <th style={{ textAlign: 'left', borderBottom: '0.5pt solid #999', padding: '1mm' }}>Beceri</th>
+                <th style={{ textAlign: 'right', borderBottom: '0.5pt solid #999', padding: '1mm' }}>Tamamlanan</th>
+                <th style={{ textAlign: 'right', borderBottom: '0.5pt solid #999', padding: '1mm' }}>Puan</th>
               </tr>
+            </thead>
+            <tbody>
+              {report.bySkill.map((s) => (
+                <tr key={s.key}>
+                  <td style={{ padding: '1mm' }}>{s.label}</td>
+                  <td style={{ textAlign: 'right', padding: '1mm' }}>
+                    {s.done}
+                    {s.total ? ` / ${s.total}` : ''}
+                  </td>
+                  <td style={{ textAlign: 'right', padding: '1mm' }}>%{s.score}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      ),
+    },
+    {
+      key: 'weakest',
+      node: (
+        <>
+          <h2>Zayıf alanlar</h2>
+          {report.weakest.length === 0 ? (
+            <p>Henüz ölçülecek kadar çalışma kaydı yok.</p>
+          ) : (
+            <ul>
+              {report.weakest.map((s) => (
+                <li key={s.key}>
+                  {s.label}: %{s.score} — {s.hint}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      ),
+    },
+    {
+      key: 'exams',
+      node: (
+        <>
+          <h2>Son sınavlar</h2>
+          {report.recentExams.length === 0 ? (
+            <p>Kayıtlı deneme sınavı yok.</p>
+          ) : (
+            <ul>
+              {report.recentExams.map((e) => (
+                <li key={`${e.name}-${e.date}`}>
+                  {formatReportDate(e.date)} · {e.name}: %{e.percent}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      ),
+    },
+    {
+      key: 'next',
+      node: (
+        <>
+          <h2>Sonraki adımlar</h2>
+          <ol>
+            {report.nextSteps.map((step) => (
+              <li key={step}>{step}</li>
             ))}
-          </tbody>
-        </table>
-        <h2>Zayıf alanlar</h2>
-        {report.weakest.length === 0 ? (
-          <p>Henüz ölçülecek kadar çalışma kaydı yok.</p>
-        ) : (
-          <ul>
-            {report.weakest.map((s) => (
-              <li key={s.key}>
-                {s.label}: %{s.score} — {s.hint}
-              </li>
-            ))}
-          </ul>
-        )}
-        <h2>Son sınavlar</h2>
-        {report.recentExams.length === 0 ? (
-          <p>Kayıtlı deneme sınavı yok.</p>
-        ) : (
-          <ul>
-            {report.recentExams.map((e) => (
-              <li key={`${e.name}-${e.date}`}>
-                {formatReportDate(e.date)} · {e.name}: %{e.percent}
-              </li>
-            ))}
-          </ul>
-        )}
-        <h2>Sonraki adımlar</h2>
-        <ol>
-          {report.nextSteps.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
+          </ol>
+        </>
+      ),
+    },
+    {
+      key: 'note',
+      node: (
         <p className="print-note">
           Bu rapor uygulamadaki kayıtlardan üretilmiştir; resmî YKI sonucu veya seviye belgesi değildir. Veriler yalnızca bu
           cihazda tutulur.
         </p>
-      </section>
+      ),
+    },
+  ]
 
+  return (
+    <>
+      <PrintPages title="İlerleme raporu" blocks={printBlocks} />
       <div className="animate-soft-in no-print">
       <PageHeader
         kicker="Kişisel veriler"

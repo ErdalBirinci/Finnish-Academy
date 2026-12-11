@@ -8,6 +8,7 @@ import { downloadCsv, parseCards } from '../lib/anki'
 import type { CEFR, VocabWord } from '../types'
 import { SpeakButton } from '../components/AudioPlayer'
 import { Card, EmptyState, LevelBadge, PageHeader, ProgressBar, Tabs } from '../components/ui'
+import { PrintPages, type PrintBlock } from '../components/PrintPages'
 
 type View = 'topics' | 'cards' | 'favorites' | 'difficult'
 
@@ -127,39 +128,53 @@ export default function Vocabulary() {
   const printDate = new Date().toLocaleDateString('tr-TR')
   const printTitle = topic ? (vocabTopics.find((t) => t.id === topic)?.title ?? 'Kelime listesi') : 'Kelime listesi'
 
+  // Kâğıt: her kelime ayrı parçadır; numaralar sayfalar arasında devam eder.
+  const printBlocks: PrintBlock[] = []
+  if (view === 'topics' && topic && filtered.length > 0) {
+    printBlocks.push({
+      key: 'head',
+      node: (
+        <div className="print-head">
+          <p className="print-brand">Finnish Academy</p>
+          <h1>{printTitle}</h1>
+          <p className="print-meta">
+            {filtered.length} kelime · {printDate}
+          </p>
+          <p className="print-meta">Kaynak: Finnish Academy — Kelime Akademisi</p>
+          <p className="print-note">Bu kâğıt yalnızca çalışma listesidir; cevap anahtarı ayrı verilir.</p>
+        </div>
+      ),
+    })
+    filtered.forEach((word, index) => {
+      printBlocks.push({
+        key: word.id,
+        node: (
+          <>
+            {index === 0 && <h2>Kelimeler</h2>}
+            <ol start={index + 1}>
+              <li className="print-exercise">
+                <p className="print-prompt">
+                  <strong>{word.fi}</strong> — {word.tr}
+                </p>
+                <p className="print-meta">
+                  [{word.pronunciation}] · {word.type} · {word.level}
+                </p>
+                {word.exampleFi && (
+                  <p className="print-example">
+                    {word.exampleFi} <span className="print-meta">— {word.exampleTr}</span>
+                  </p>
+                )}
+              </li>
+            </ol>
+          </>
+        ),
+      })
+    })
+  }
+
   return (
     <>
-      {view === 'topics' && topic && filtered.length > 0 && (
-        <section className="print-only print-sheet">
-          <div className="print-head">
-            <p className="print-brand">Finnish Academy</p>
-            <h1>{printTitle}</h1>
-            <p className="print-meta">{filtered.length} kelime · {printDate}</p>
-            <p className="print-meta">Kaynak: Finnish Academy — Kelime Akademisi</p>
-            <p className="print-note">Bu kâğıt yalnızca çalışma listesidir; cevap anahtarı ayrı verilir.</p>
-          </div>
-          <div>
-            <h2>Kelimeler</h2>
-            <ol>
-              {filtered.map((word) => (
-                <li key={word.id} className="print-exercise">
-                  <p className="print-prompt">
-                    <strong>{word.fi}</strong> — {word.tr}
-                  </p>
-                  <p className="print-meta">
-                    [{word.pronunciation}] · {word.type} · {word.level}
-                  </p>
-                  {word.exampleFi && (
-                    <p className="print-example">
-                      {word.exampleFi} <span className="print-meta">— {word.exampleTr}</span>
-                    </p>
-                  )}
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-      )}
+      {printBlocks.length > 0 && <PrintPages title={printTitle} blocks={printBlocks} />}
 
       <div className="animate-soft-in no-print">
         <PageHeader

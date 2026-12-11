@@ -7,6 +7,7 @@ import { Quiz } from '../components/Quiz'
 import { AudioPlayer, SpeakButton } from '../components/AudioPlayer'
 import { Card, LevelBadge, PageHeader, ProgressBar, SkillBars } from '../components/ui'
 import { aggregateExam } from '../lib/exam'
+import { PrintPages, type PrintBlock } from '../components/PrintPages'
 
 const skillLabels: Record<ExamSkill, string> = {
   listening: 'Dinleme',
@@ -105,6 +106,122 @@ export default function YKI() {
   const totalMinutes = printExam
     ? Math.round(printExam.sections.reduce((sum, s) => sum + s.timeLimitSec, 0) / 60)
     : 0
+
+  // Kâğıt: her görev ayrı parçadır. Sayfa bölünmesi bölüm etiketiyle birlikte
+  // hesaplanır; numaralar tek bir listede gibi devam eder.
+  const printBlocks: PrintBlock[] = []
+  if (printExam) {
+    const exam = printExam
+    const questionCount = exam.sections.reduce((sum, s) => sum + s.questions.length, 0)
+    printBlocks.push({
+      key: 'head',
+      node: (
+        <div className="print-head">
+          <p className="print-brand">Finnish Academy</p>
+          <h1>{exam.name} — deneme sınavı</h1>
+          <p className="print-meta">
+            {exam.level} · {new Date().toLocaleDateString('tr-TR')} · toplam ~{totalMinutes} dakika
+          </p>
+          <p className="print-meta">
+            {exam.sections.length} bölüm · {questionCount} görev · 4 beceri
+          </p>
+          <p className="print-note">
+            Bu deneme Finnish Academy tarafından üretilmiş özgün bir alıştırmadır; resmî YKI sınavı değildir ve resmî belge yerine
+            geçmez. Dinleme bölümünün ses kaydı uygulamadadır; bu kâğıt sınav provası içindir.
+          </p>
+        </div>
+      ),
+    })
+
+    exam.sections.forEach((s, sectionIndex) => {
+      const tag = `Bölüm ${sectionIndex + 1} · ${skillLabels[s.skill]}`
+      s.questions.forEach((q, questionIndex) => {
+        printBlocks.push({
+          key: `q-${s.id}-${q.id}`,
+          tag,
+          node: (
+            <>
+              {questionIndex === 0 && (
+                <>
+                  <h2>
+                    {sectionIndex + 1}. {s.title}
+                  </h2>
+                  <p className="print-meta">
+                    Beceri: {skillLabels[s.skill]} · Süre: {Math.round(s.timeLimitSec / 60)} dk · {s.questions.length} görev
+                  </p>
+                  <p className="print-meta">{s.instructions}</p>
+                </>
+              )}
+              <ol start={questionIndex + 1}>
+                <li className="print-exercise">
+                  <p className="print-prompt">{q.prompt}</p>
+                  {q.finnish && <p className="print-fi">{q.finnish}</p>}
+                  {q.options && q.options.length > 0 ? (
+                    <ol className="print-options">
+                      {q.options.map((option) => (
+                        <li key={option}>{option}</li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <div className="print-lines" aria-hidden="true">
+                      {[0, 1, 2, 3].map((line) => (
+                        <span key={line} />
+                      ))}
+                    </div>
+                  )}
+                </li>
+              </ol>
+            </>
+          ),
+        })
+      })
+    })
+
+    if (printAnswers) {
+      printBlocks.push({
+        key: 'key-head',
+        newPage: true,
+        tag: 'Cevap anahtarı',
+        node: (
+          <>
+            <h2>Cevap anahtarı</h2>
+            <p className="print-meta">
+              Yalnızca nesnel görevlerin cevabı yazılıdır. Açık uçlu görevlerde değerlendirme ölçütleri verilir; tek bir doğru cevap
+              yoktur.
+            </p>
+          </>
+        ),
+      })
+      exam.sections.forEach((s) => {
+        const tag = `Cevap anahtarı · ${skillLabels[s.skill]}`
+        s.questions.forEach((q, questionIndex) => {
+          printBlocks.push({
+            key: `key-${s.id}-${q.id}`,
+            tag,
+            node: (
+              <>
+                {questionIndex === 0 && <h3>{skillLabels[s.skill]}</h3>}
+                <ol start={questionIndex + 1}>
+                  <li className="print-exercise">
+                    {q.options && q.options.length > 0 ? (
+                      <>
+                        <strong>{answerText(q.answer)}</strong>
+                        {q.explanation && <span className="print-explanation"> — {q.explanation}</span>}
+                      </>
+                    ) : (
+                      <span className="print-explanation">
+                        Değerlendirme ölçütü: anlamın doğruluğu, dilbilgisi, uygun uzunluk ve tutarlılık.
+                      </span>
+                    )}
+                  </li>
+                </ol>
+              </>
+            ),
+          })
+        })
+      })
+    }
+  }
 
   if (report) {
     const pct = Math.round((report.totalScore / Math.max(1, report.maxScore)) * 100)
@@ -247,89 +364,7 @@ export default function YKI() {
 
   return (
     <>
-      {printExam && (
-        <section className="print-only print-sheet">
-          <div className="print-head">
-            <p className="print-brand">Finnish Academy</p>
-            <h1>{printExam.name} — deneme sınavı</h1>
-            <p className="print-meta">
-              {printExam.level} · {new Date().toLocaleDateString('tr-TR')} · toplam ~{totalMinutes} dakika
-            </p>
-            <p className="print-meta">
-              {printExam.sections.length} bölüm ·{' '}
-              {printExam.sections.reduce((sum, s) => sum + s.questions.length, 0)} görev · 4 beceri
-            </p>
-            <p className="print-note">
-              Bu deneme Finnish Academy tarafından üretilmiş özgün bir alıştırmadır; resmî YKI sınavı değildir ve resmî belge yerine
-              geçmez. Dinleme bölümünün ses kaydı uygulamadadır; bu kâğıt sınav provası içindir.
-            </p>
-          </div>
-
-          {printExam.sections.map((s, sectionIndex) => (
-            <div key={s.id}>
-              <h2>
-                {sectionIndex + 1}. {s.title}
-              </h2>
-              <p className="print-meta">
-                Beceri: {skillLabels[s.skill]} · Süre: {Math.round(s.timeLimitSec / 60)} dk · {s.questions.length} görev
-              </p>
-              <p className="print-meta">{s.instructions}</p>
-              <ol>
-                {s.questions.map((q) => (
-                  <li key={q.id} className="print-exercise">
-                    <p className="print-prompt">{q.prompt}</p>
-                    {q.finnish && <p className="print-fi">{q.finnish}</p>}
-                    {q.options && q.options.length > 0 ? (
-                      <ol className="print-options">
-                        {q.options.map((option) => (
-                          <li key={option}>{option}</li>
-                        ))}
-                      </ol>
-                    ) : (
-                      <div className="print-lines" aria-hidden="true">
-                        {[0, 1, 2, 3].map((line) => (
-                          <span key={line} />
-                        ))}
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            </div>
-          ))}
-
-          {printAnswers && (
-            <div className="print-answer-key">
-              <h2>Cevap anahtarı</h2>
-              <p className="print-meta">
-                Yalnızca nesnel görevlerin cevabı yazılıdır. Açık uçlu görevlerde değerlendirme ölçütleri verilir; tek bir doğru cevap
-                yoktur.
-              </p>
-              {printExam.sections.map((s) => (
-                <div key={s.id}>
-                  <h3>{skillLabels[s.skill]}</h3>
-                  <ol>
-                    {s.questions.map((q) => (
-                      <li key={q.id} className="print-exercise">
-                        {q.options && q.options.length > 0 ? (
-                          <>
-                            <strong>{answerText(q.answer)}</strong>
-                            {q.explanation && <span className="print-explanation"> — {q.explanation}</span>}
-                          </>
-                        ) : (
-                          <span className="print-explanation">
-                            Değerlendirme ölçütü: anlamın doğruluğu, dilbilgisi, uygun uzunluk ve tutarlılık.
-                          </span>
-                        )}
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
+      {printExam && <PrintPages title={`${printExam.name} · deneme sınavı`} blocks={printBlocks} />}
 
       <div className="animate-soft-in no-print">
       <PageHeader
