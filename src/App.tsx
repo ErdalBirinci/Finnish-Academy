@@ -26,7 +26,6 @@ import Tutor from './pages/Tutor'
 import ProgressPage from './pages/Progress'
 import SettingsPage from './pages/Settings'
 import Admin from './pages/Admin'
-import { AwardToast } from './components/AwardToast'
 import { AppLock } from './components/AppLock'
 import { lockConfig, markSessionUnlocked, clearSessionUnlock, sessionUnlocked } from './lib/applock'
 
@@ -94,7 +93,6 @@ export default function App() {
           <Route path="*" element={<Dashboard />} />
         </Route>
       </Routes>
-      <AwardToast />
     </>
   )
 }

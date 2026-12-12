@@ -14,7 +14,9 @@ export function AwardToast() {
   if (!newBadges.length) return null
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 max-w-xs animate-fade-up rounded-2xl border border-amber-200 bg-white p-4 shadow-lift">
+    // Telefonda sayfa akisinda bir serittir: icerigi ortmez.
+    // Genis ekranda sag altta yuzer bildirim olarak kalir.
+    <div className="mb-4 animate-fade-up rounded-2xl border border-amber-200 bg-white p-4 shadow-card lg:fixed lg:bottom-5 lg:right-5 lg:z-50 lg:mb-0 lg:max-w-xs lg:shadow-lift" role="status" aria-live="polite">
       <p className="flex items-center gap-2 text-sm font-bold text-finland-950">
         <Sparkles size={16} className="text-amber-500" /> Yeni başarı!
       </p>

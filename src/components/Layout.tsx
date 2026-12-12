@@ -31,6 +31,7 @@ import {
 import { useAcademy } from '../lib/store'
 import { LevelBadge } from './ui'
 import { SearchPalette } from './SearchPalette'
+import { AwardToast } from './AwardToast'
 import { FocusTimer } from './FocusTimer'
 
 const nav = [
@@ -220,6 +221,7 @@ export function Layout() {
           </div>
         </header>
         <main id="main" className="mx-auto w-full max-w-6xl px-4 py-6 pb-24 sm:px-6 sm:py-8 lg:pb-8 print:max-w-none print:p-0">
+          <AwardToast />
           <Outlet />
         </main>
       </div>
