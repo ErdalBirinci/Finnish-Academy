@@ -162,32 +162,40 @@ export function Layout() {
         İçeriğe geç
       </a>
       <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r border-frost bg-white/90 px-4 lg:flex">
-        <div className="flex h-16 items-center gap-2 border-b border-frost">
+        <div className="flex h-16 shrink-0 items-center gap-2 border-b border-frost">
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-finland-700 font-black text-white">FA</span>
           <div>
             <p className="text-sm font-extrabold leading-tight text-finland-950">Finnish Academy</p>
             <p className="text-[10px] font-medium uppercase tracking-wider text-slate-500">Fince Öğrenme Platformu</p>
           </div>
         </div>
-        <NavList />
-        <UserCard />
-        <p className="py-3 text-[10px] leading-relaxed text-slate-400">
-          Türkçe açıklamalı, Finlandiya'da yaşam için tasarlandı.
-        </p>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <NavList />
+        </div>
+        <div className="shrink-0 border-t border-frost">
+          <UserCard />
+          <p className="py-3 text-[10px] leading-relaxed text-slate-400">
+            Türkçe açıklamalı, Finlandiya'da yaşam için tasarlandı.
+          </p>
+        </div>
       </aside>
 
       {open && (
         <div className="no-print fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-finland-950/40" onClick={() => setOpen(false)} />
-          <div className="absolute inset-y-0 left-0 flex w-[min(18rem,85vw)] flex-col overflow-y-auto overscroll-contain bg-white px-4 pb-5">
-            <div className="flex h-16 items-center justify-between border-b border-frost">
+          <div className="absolute inset-y-0 left-0 flex w-[min(18rem,85vw)] flex-col bg-white px-4 pb-5">
+            <div className="flex h-16 shrink-0 items-center justify-between border-b border-frost">
               <span className="text-sm font-extrabold">Finnish Academy</span>
               <button onClick={() => setOpen(false)} aria-label="Menüyü kapat">
                 <X size={20} />
               </button>
             </div>
-            <NavList onNavigate={() => setOpen(false)} />
-            <UserCard />
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              <NavList onNavigate={() => setOpen(false)} />
+            </div>
+            <div className="shrink-0">
+              <UserCard />
+            </div>
           </div>
         </div>
       )}
