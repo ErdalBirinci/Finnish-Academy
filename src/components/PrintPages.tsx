@@ -56,6 +56,9 @@ function Block({ block }: { block: PrintBlock }) {
 export function PrintPages({ title, blocks }: { title: string; blocks: PrintBlock[] }) {
   const measureRef = useRef<HTMLDivElement | null>(null)
   const [pages, setPages] = useState<PrintPage[]>([])
+  // Son ölçüm: aynı içerik ve aynı yükseklikler için yeniden bölme yapılmaz.
+  // Bu kayıt olmadan sayfa bölünmesi kendi kendini tetikleyip sonsuz döngüye girebiliyor.
+  const lastMeasure = useRef<{ key: string; heights: number[]; runs: number }>({ key: '', heights: [], runs: 0 })
 
   useLayoutEffect(() => {
     const host = measureRef.current
@@ -65,6 +68,19 @@ export function PrintPages({ title, blocks }: { title: string; blocks: PrintBloc
       const heights = Array.from(host.children, (child) => child.getBoundingClientRect().height)
       // Ölçüm güvenilmezse (0 yükseklik) sayfa bölmeyiz.
       if (heights.length === 0 || heights.some((height) => height <= 0)) return
+
+      const key = blocks.map((block) => block.key).join(',')
+      const previous = lastMeasure.current
+      const sameKey = previous.key === key
+      const sameHeights =
+        sameKey &&
+        previous.heights.length === heights.length &&
+        previous.heights.every((height, index) => Math.abs(height - heights[index]) < 0.5)
+      if (sameHeights) return
+      // Aynı içerik için ölçüm salınırsa (yazı tipi, kaydırma çubuğu) en fazla 3 kez böl.
+      if (sameKey && previous.runs >= 3) return
+      lastMeasure.current = { key, heights, runs: sameKey ? previous.runs + 1 : 1 }
+
       setPages((prev) => {
         const next = paginate(blocks, heights)
         return signature(prev) === signature(next) ? prev : next
