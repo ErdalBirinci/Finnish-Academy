@@ -11,6 +11,8 @@ import { roadmapLevels } from '../data/roadmap'
 import type { CEFR } from '../types'
 import { Card, PageHeader, SuccessNote } from '../components/ui'
 import { BackupSnapshots } from '../components/BackupSnapshots'
+import { FileSyncCard } from '../components/FileSyncCard'
+import { isFileSyncFresh, syncMeta } from '../lib/filesync'
 import { StorageHealthCard } from '../components/StorageHealthCard'
 import { AccessibilityCard } from '../components/AccessibilityCard'
 import { ThemeCard } from '../components/ThemeCard'
@@ -65,7 +67,7 @@ export default function SettingsPage() {
   }
 
   const plan = buildExamPlan(data)
-  const backupStale = shouldRemindBackup(data)
+  const backupStale = shouldRemindBackup(data) && !isFileSyncFresh(syncMeta())
   const backupDate = data.lastBackupAt ? new Date(data.lastBackupAt).toLocaleDateString('tr-TR') : null
 
   // Gecen haftanin ortalamasina gore gercekci bir hedef onerisi.
@@ -315,6 +317,7 @@ export default function SettingsPage() {
           <span className="ml-2 text-xs font-normal text-slate-400">Otomatik kopya, depolama, hesap yedeği, kilit</span>
         </summary>
         <div className="mt-4 space-y-5">
+          <FileSyncCard />
           <BackupSnapshots />
 
       <StorageHealthCard />
@@ -364,7 +367,9 @@ export default function SettingsPage() {
       <Card>
         <h2 className="flex items-center gap-2 text-sm font-bold"><Shield size={15} /> Gizlilik ve verileriniz</h2>
         <p className="mt-2 text-xs leading-relaxed text-slate-600">
-          Bu sürümde öğrenme verileri yalnızca bu cihazın tarayıcı deposunda (localStorage) saklanır ve hesabınıza bağlıdır. Şifreler
+          Bu sürümde öğrenme verileri bu cihazın tarayıcı deposunda (localStorage) saklanır ve hesabınıza bağlıdır. İsterseniz bunları
+          Dropbox, OneDrive veya Google Drive klasöründeki bir JSON dosyasına da yazdırabilirsiniz; dosya sizin bulut hesabınızda
+          kalır. Şifreler
           PBKDF2-SHA256 ile özetlenir; düz metin şifre saklanmaz. Verilerinizi JSON olarak indirebilir, başka bir cihazda aynı hesaba
           yükleyebilir veya hesabınızı silebilirsiniz. Sunucu tarafı bir kullanıcı veritabanı yoktur; cihaz değiştirirken yedeği kendiniz
           taşırsınız.

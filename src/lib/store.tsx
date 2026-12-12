@@ -13,7 +13,9 @@ import {
   updateAccountName,
   seedDemoAccounts,
   randomId,
+  exportUserData,
 } from './storage'
+import { scheduleFileWrite } from './filesync'
 import { badges } from '../data/badges'
 import { newWordState, scheduleNext } from './srs'
 import { validateBackupPayload } from './backup'
@@ -84,6 +86,8 @@ function persist() {
   if (!state.account) return
   saveUserData(state.account.email, state.data)
   scheduleSnapshot()
+  // Bulut klasörüne bağlı yedek dosyası varsa aynı veri oraya da yazılır.
+  scheduleFileWrite(() => exportUserData(state.data))
 }
 
 function activeToday(data: UserData): UserData {

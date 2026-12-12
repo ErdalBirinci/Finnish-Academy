@@ -37,10 +37,12 @@ import {
   grammarScore,
 } from '../lib/stats'
 import { Card, LevelBadge, ProgressBar, ScoreBadge, SkillBars, Stat } from '../components/ui'
+import { isFileSyncFresh, syncMeta } from '../lib/filesync'
 
 export default function Dashboard() {
   const { data, account, markBackupDownloaded } = useAcademy()
-  const backupDue = shouldRemindBackup(data)
+  // Bulut klasörüne bağlı dosya güncelse ayrıca yedek indirme hatırlatması gerekmez.
+  const backupDue = shouldRemindBackup(data) && !isFileSyncFresh(syncMeta())
   const handleBackup = () => {
     if (downloadBackup(data, account?.email)) markBackupDownloaded()
   }
