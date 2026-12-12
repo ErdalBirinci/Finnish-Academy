@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AlertTriangle, ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Lightbulb, Printer } from 'lucide-react'
 import { useContent } from '../lib/content'
@@ -15,6 +15,12 @@ export default function GrammarLesson() {
   const { lessons: grammarLessons, all } = useContent()
   const [tab, setTab] = useState<'ders' | 'alis' | 'ornek'>('ders')
   const [printAnswers, setPrintAnswers] = useState(false)
+
+  // Başka derse geçilince sekme ve sayfa konumu başa döner; eski dersin ekranı kalmaz.
+  useEffect(() => {
+    setTab('ders')
+    window.scrollTo(0, 0)
+  }, [id])
 
   const lesson = useMemo(() => grammarLessons.find((l) => l.id === id), [grammarLessons, id])
   const index = useMemo(() => grammarLessons.findIndex((l) => l.id === id), [grammarLessons, id])

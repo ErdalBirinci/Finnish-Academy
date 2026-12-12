@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { CheckCircle2, RotateCcw, XCircle } from 'lucide-react'
 import type { Exercise } from '../types'
 import { normalizeAnswer, shuffle, similarity } from '../lib/srs'
+import { exerciseSignature } from '../lib/quiz'
 import { ProgressBar } from './ui'
 
 interface QuizProps {
@@ -22,6 +23,20 @@ export function Quiz({ exercises, title, onComplete, onMistake, onWrong, finishL
   const [checked, setChecked] = useState<null | boolean>(null)
   const [score, setScore] = useState(0)
   const [finished, setFinished] = useState(false)
+
+  // Alıştırma kümesi değişince (başka ders/oturum adımı) eski sonuç ekranı kalmasın.
+  const signature = exerciseSignature(exercises)
+  const [activeSignature, setActiveSignature] = useState(signature)
+  if (signature !== activeSignature) {
+    setActiveSignature(signature)
+    setIndex(0)
+    setInput('')
+    setSelected(null)
+    setOrdered([])
+    setChecked(null)
+    setScore(0)
+    setFinished(false)
+  }
 
   const ex = exercises[index]
   const tokenPool = useMemo(() => {
