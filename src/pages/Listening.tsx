@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { CheckCircle2, Download, Headphones, Info, Loader2, Play, Trash2 } from 'lucide-react'
+import { CheckCircle2, Download, Headphones, Info, Loader2, Play, Printer, Trash2 } from 'lucide-react'
 import { listeningTracks } from '../data/listening'
 import { useAcademy } from '../lib/store'
 import type { CEFR } from '../types'
@@ -20,6 +20,7 @@ import {
 } from '../lib/offline-audio'
 import { assetUrl } from '../lib/paths'
 import { Card, EmptyState, LevelBadge, PageHeader, ScoreBadge, Tabs } from '../components/ui'
+import { PrintPages, PrintQuestionBlock, type PrintBlock } from '../components/PrintPages'
 
 const levels: (CEFR | 'all')[] = ['all', 'A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2']
 
@@ -346,14 +347,118 @@ export default function Listening() {
 
   if (track) {
     const result = data.completedListening[track.id]
+
+    // Kâğıt: başlık, transkript, kelimeler ve sorular ayrı parçalardır.
+    const printBlocks: PrintBlock[] = [
+      {
+        key: 'head',
+        node: (
+          <div className="print-head">
+            <p className="print-brand">Finnish Academy</p>
+            <h1>{track.title}</h1>
+            <p className="print-meta">
+              {track.level} · {track.style === 'puhekieli' ? 'Puhekieli' : 'Yleiskieli'} ·{' '}
+              {new Date().toLocaleDateString('tr-TR')} ·{' '}
+              {track.audio.durationSec < 60 ? `${track.audio.durationSec} sn` : `~${Math.round(track.audio.durationSec / 60)} dk`} ses
+            </p>
+            <p className="print-meta">Kaynak: Finnish Academy — Dinleme Akademisi</p>
+            <p className="print-note">
+              Bu kâğıt transkript ve sorulardan oluşur. Ses kaydı uygulamadadır; cevap anahtarı ayrı verilir.
+            </p>
+          </div>
+        ),
+      },
+      {
+        key: 'context',
+        tag: 'Kayıt hakkında',
+        node: (
+          <>
+            <h2>Kayıt hakkında</h2>
+            <p>{track.context}</p>
+            {track.transcriptNote && <p className="print-meta">{track.transcriptNote}</p>}
+          </>
+        ),
+      },
+      {
+        key: 'transcript',
+        tag: 'Transkript',
+        node: (
+          <>
+            <h2>Transkript</h2>
+            {track.transcript.map((line, i) => (
+              <p key={i}>
+                {line.speaker ? `${line.speaker}: ` : ''}
+                {line.fi}
+              </p>
+            ))}
+          </>
+        ),
+      },
+      {
+        key: 'translation',
+        tag: 'Türkçe çeviri',
+        node: (
+          <>
+            <h2>Türkçe çeviri</h2>
+            {track.transcript.map((line, i) => (
+              <p key={i} className="print-meta">
+                {line.tr}
+              </p>
+            ))}
+          </>
+        ),
+      },
+      {
+        key: 'vocabulary',
+        tag: 'Anahtar kelimeler',
+        node: (
+          <>
+            <h2>Anahtar kelimeler</h2>
+            <ul>
+              {track.vocabulary.map((v) => (
+                <li key={v.fi}>
+                  <strong>{v.fi}</strong> — {v.tr}
+                </li>
+              ))}
+            </ul>
+          </>
+        ),
+      },
+      ...track.questions.map((question, index) => ({
+        key: `q-${question.id}`,
+        tag: 'Sorular',
+        node: (
+          <PrintQuestionBlock
+            question={question}
+            number={index + 1}
+            heading={index === 0 ? <h2>Sorular ({track.questions.length})</h2> : undefined}
+          />
+        ),
+      })),
+    ]
+
     return (
-      <div className="animate-soft-in">
+      <>
+        <PrintPages title={track.title} blocks={printBlocks} />
+        <div className="animate-soft-in no-print">
         <PageHeader
           backTo="/dinleme"
           kicker={`${track.level} · ${track.style === 'puhekieli' ? 'Puhekieli (konuşma dili)' : 'Yleiskieli (standart Fince)'}`}
           title={track.title}
           subtitle={track.context}
-          action={<LevelBadge level={track.level} size="lg" />}
+          action={
+            <div className="flex items-center gap-2">
+              <LevelBadge level={track.level} size="lg" />
+              <button
+                type="button"
+                className="btn-secondary text-xs"
+                onClick={() => window.print()}
+                aria-label={`${track.title} kaydını yazdır`}
+              >
+                <Printer size={14} /> Yazdır
+              </button>
+            </div>
+          }
         />
 
         <div className="grid gap-5 lg:grid-cols-3">
@@ -424,7 +529,8 @@ export default function Listening() {
             )}
           </aside>
         </div>
-      </div>
+        </div>
+      </>
     )
   }
 

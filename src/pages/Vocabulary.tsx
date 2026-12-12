@@ -129,8 +129,10 @@ export default function Vocabulary() {
   const printTitle = topic ? (vocabTopics.find((t) => t.id === topic)?.title ?? 'Kelime listesi') : 'Kelime listesi'
 
   // Kâğıt: her kelime ayrı parçadır; numaralar sayfalar arasında devam eder.
+  // Ekranda görünen liste basılır; konu seçili değilken de kâğıt boş çıkmaz.
+  const printWords = filtered.slice(0, limit)
   const printBlocks: PrintBlock[] = []
-  if (view === 'topics' && topic && filtered.length > 0) {
+  if (view === 'topics' && printWords.length > 0) {
     printBlocks.push({
       key: 'head',
       node: (
@@ -138,14 +140,14 @@ export default function Vocabulary() {
           <p className="print-brand">Finnish Academy</p>
           <h1>{printTitle}</h1>
           <p className="print-meta">
-            {filtered.length} kelime · {printDate}
+            {printWords.length} kelime · {printDate}
           </p>
           <p className="print-meta">Kaynak: Finnish Academy — Kelime Akademisi</p>
           <p className="print-note">Bu kâğıt yalnızca çalışma listesidir; cevap anahtarı ayrı verilir.</p>
         </div>
       ),
     })
-    filtered.forEach((word, index) => {
+    printWords.forEach((word, index) => {
       printBlocks.push({
         key: word.id,
         node: (
@@ -441,7 +443,7 @@ export default function Vocabulary() {
               {filtered.length} kelime {topic ? `· ${vocabTopics.find((t) => t.id === topic)?.title}` : ''}
             </p>
             <div className="flex items-center gap-3">
-              {topic && filtered.length > 0 && (
+              {printWords.length > 0 && (
                 <button
                   type="button"
                   className="btn-secondary text-xs"

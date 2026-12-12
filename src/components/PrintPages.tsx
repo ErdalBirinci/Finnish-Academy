@@ -49,6 +49,36 @@ function Block({ block }: { block: PrintBlock }) {
   return <div className="print-block">{block.node}</div>
 }
 
+/** Kâğıtta tek soru; numarası sayfa boyunca devam eder. */
+export type PrintQuestion = { id: string; prompt: string; finnish?: string; options?: string[] }
+
+export function PrintQuestionBlock({ question, number, heading }: { question: PrintQuestion; number: number; heading?: ReactNode }) {
+  return (
+    <>
+      {heading}
+      <ol start={number}>
+        <li className="print-exercise">
+          <p className="print-prompt">{question.prompt}</p>
+          {question.finnish && <p className="print-fi">{question.finnish}</p>}
+          {question.options && question.options.length > 0 ? (
+            <ol className="print-options">
+              {question.options.map((option) => (
+                <li key={option}>{option}</li>
+              ))}
+            </ol>
+          ) : (
+            <div className="print-lines" aria-hidden="true">
+              {[0, 1, 2, 3].map((line) => (
+                <span key={line} />
+              ))}
+            </div>
+          )}
+        </li>
+      </ol>
+    </>
+  )
+}
+
 /**
  * Kâğıdı yaprak başına bir sayfaya böler ve her sayfaya "Sayfa X / Y" yazar.
  * Ölçüm yoksa içerik tek akışta basılır; kâğıt boş çıkmaz.

@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
-import { BookText, Bookmark, Languages, Search } from 'lucide-react'
+import { BookText, Bookmark, Languages, Printer, Search } from 'lucide-react'
 import { readingTexts } from '../data/reading'
 import { useAcademy } from '../lib/store'
 import type { CEFR, ReadingText } from '../types'
 import { Quiz } from '../components/Quiz'
 import { SpeakButton } from '../components/AudioPlayer'
 import { Card, EmptyState, LevelBadge, PageHeader, ScoreBadge, Tabs } from '../components/ui'
+import { PrintPages, PrintQuestionBlock, type PrintBlock } from '../components/PrintPages'
 
 const levels: (CEFR | 'all')[] = ['all', 'A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2']
 
@@ -39,13 +40,100 @@ export default function Reading() {
 
   if (text) {
     const result = data.completedReading[text.id]
+
+    // Kâğıt: başlık, metin, sözlük, çeviri ve sorular ayrı parçalardır.
+    const printBlocks: PrintBlock[] = [
+      {
+        key: 'head',
+        node: (
+          <div className="print-head">
+            <p className="print-brand">Finnish Academy</p>
+            <h1>{text.title}</h1>
+            <p className="print-meta">
+              {text.level} · {text.kind} · {new Date().toLocaleDateString('tr-TR')}
+            </p>
+            <p className="print-meta">Kaynak: Finnish Academy — Okuma Akademisi</p>
+            <p className="print-note">Metin ve sorular öğrenci kâğıdındadır; cevap anahtarı ayrı verilir.</p>
+          </div>
+        ),
+      },
+      {
+        key: 'text',
+        tag: 'Metin',
+        node: (
+          <>
+            <h2>Metin</h2>
+            {text.paragraphs.map((p, i) => (
+              <p key={i}>{p.fi}</p>
+            ))}
+          </>
+        ),
+      },
+      {
+        key: 'glossary',
+        tag: 'Sözlük',
+        node: (
+          <>
+            <h2>Sözlük</h2>
+            <ul>
+              {text.glossary.map((g) => (
+                <li key={g.fi}>
+                  <strong>{g.fi}</strong> — {g.tr}
+                  {g.note && <span className="print-explanation"> ({g.note})</span>}
+                </li>
+              ))}
+            </ul>
+          </>
+        ),
+      },
+      {
+        key: 'translation',
+        tag: 'Türkçe çeviri',
+        node: (
+          <>
+            <h2>Türkçe çeviri</h2>
+            {text.paragraphs.map((p, i) => (
+              <p key={i} className="print-meta">
+                {p.tr}
+              </p>
+            ))}
+          </>
+        ),
+      },
+      ...text.questions.map((question, index) => ({
+        key: `q-${question.id}`,
+        tag: 'Sorular',
+        node: (
+          <PrintQuestionBlock
+            question={question}
+            number={index + 1}
+            heading={index === 0 ? <h2>Sorular ({text.questions.length})</h2> : undefined}
+          />
+        ),
+      })),
+    ]
+
     return (
-      <div className="animate-soft-in">
+      <>
+        <PrintPages title={text.title} blocks={printBlocks} />
+        <div className="animate-soft-in no-print">
         <PageHeader
           backTo="/okuma"
           kicker={`${text.level} · ${text.kind}`}
           title={text.title}
-          action={<LevelBadge level={text.level} size="lg" />}
+          action={
+            <div className="flex items-center gap-2">
+              <LevelBadge level={text.level} size="lg" />
+              <button
+                type="button"
+                className="btn-secondary text-xs"
+                onClick={() => window.print()}
+                aria-label={`${text.title} metnini yazdır`}
+              >
+                <Printer size={14} /> Yazdır
+              </button>
+            </div>
+          }
         />
         <div className="grid gap-5 lg:grid-cols-3">
           <div className="space-y-4 lg:col-span-2">
@@ -137,7 +225,8 @@ export default function Reading() {
             </Card>
           </aside>
         </div>
-      </div>
+        </div>
+      </>
     )
   }
 
