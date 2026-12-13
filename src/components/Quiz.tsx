@@ -4,6 +4,7 @@ import type { Exercise } from '../types'
 import { normalizeAnswer, shuffle, similarity } from '../lib/srs'
 import { exerciseSignature } from '../lib/quiz'
 import { ProgressBar } from './ui'
+import { ReportProblemButton } from './ReportProblemButton'
 
 interface QuizProps {
   exercises: Exercise[]
@@ -255,6 +256,7 @@ export function Quiz({ exercises, title, onComplete, onMistake, onWrong, finishL
           </button>
         )}
       </div>
+      <ReportProblemButton exercise={ex} source={title ?? 'Alıştırma'} />
     </div>
   )
 }

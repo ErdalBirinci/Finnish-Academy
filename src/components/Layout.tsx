@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   AlertCircle,
+  Award,
   BarChart3,
   BookOpen,
   BookText,
@@ -20,6 +21,7 @@ import {
   Mic,
   PenLine,
   Puzzle,
+  Repeat,
   Search,
   Settings,
   Shield,
@@ -41,6 +43,7 @@ const nav = [
   { to: '/dilbilgisi', label: 'Dilbilgisi Akademisi', icon: BookOpen },
   { to: '/hal-ekleri', label: 'Hâl Ekleri Atölyesi', icon: Layers },
   { to: '/hallinnat', label: 'Hâl Alıştırmaları', icon: Puzzle },
+  { to: '/fiil-cekimleri', label: 'Fiil Çekimleri', icon: Repeat },
   { to: '/kelime', label: 'Kelime Akademisi', icon: Languages },
   { to: '/konusma', label: 'Konuşma Akademisi', icon: Mic },
   { to: '/puhekieli', label: 'Konuşma Dili (Puhekieli)', icon: MessageCircle },
@@ -53,6 +56,7 @@ const nav = [
   { to: '/hata-defteri', label: 'Hata Defteri', icon: AlertCircle },
   { to: '/ogretmen', label: 'Yapay Zekâ Öğretmenim', icon: Bot },
   { to: '/ilerleme', label: 'İlerlemem', icon: BarChart3 },
+  { to: '/sertifika', label: 'Seviye Belgesi', icon: Award },
   { to: '/ayarlar', label: 'Ayarlar', icon: Settings },
 ]
 

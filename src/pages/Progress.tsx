@@ -1,4 +1,6 @@
-import { Award, Download, Flame, Printer, Target, TrendingUp, Zap } from 'lucide-react'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Award, Download, Flame, Printer, Share2, Target, TrendingUp, Zap } from 'lucide-react'
 import { useAcademy, weeklyActivity } from '../lib/store'
 import { badges } from '../data/badges'
 import { useContent } from '../lib/content'
@@ -15,6 +17,7 @@ import {
 import { downloadBackup } from '../lib/backup'
 import { estimateMastery, forecastExamReadiness } from '../lib/mastery'
 import { buildReport, formatReportDate } from '../lib/report'
+import { downloadShareCard } from '../lib/share-card'
 import { readingTexts } from '../data/reading'
 import { listeningTracks } from '../data/listening'
 import { Card, PageHeader, ProgressBar, SkillBars, Stat } from '../components/ui'
@@ -22,6 +25,7 @@ import { PrintPages, type PrintBlock } from '../components/PrintPages'
 
 export default function ProgressPage() {
   const { data, account, markBackupDownloaded } = useAcademy()
+  const [cardMsg, setCardMsg] = useState<string | null>(null)
   const { lessons: grammarLessons } = useContent()
   const week = weeklyActivity(data)
   const maxWeek = Math.max(...week.map((w) => w.minutes), 30)
@@ -32,6 +36,14 @@ export default function ProgressPage() {
     const key = d.toISOString().slice(0, 10)
     return { key, minutes: data.activity[key] ?? 0 }
   })
+
+  const exportWeekCard = async () => {
+    const ok = await downloadShareCard(
+      data,
+      week.map((row) => ({ label: row.label, minutes: row.minutes })),
+    )
+    setCardMsg(ok ? 'Haftalık kart indirildi.' : 'Kart oluşturulamadı. Tarayıcıyı yenileyip deneyin.')
+  }
 
   const exportData = () => {
     const fileName = `finnish-academy-ilerleme-${new Date().toISOString().slice(0, 10)}.json`
@@ -170,11 +182,26 @@ export default function ProgressPage() {
     <>
       <PrintPages title="İlerleme raporu" blocks={printBlocks} />
       <div className="animate-soft-in no-print">
+      {cardMsg && (
+        <p role="status" className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 p-2.5 text-xs font-semibold text-emerald-800">
+          {cardMsg}
+        </p>
+      )}
+
       <PageHeader
         kicker="Kişisel veriler"
         title="İlerlemem"
         subtitle="Tüm ilerlemeniz bu cihazdaki hesabınıza bağlıdır. Verilerinizi JSON olarak indirebilirsiniz."
-        action={<button className="btn-secondary text-xs" onClick={exportData}><Download size={14} /> Verileri indir</button>}
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            <button className="btn-secondary text-xs" onClick={() => void exportWeekCard()}>
+              <Share2 size={14} /> Haftalık kart
+            </button>
+            <button className="btn-secondary text-xs" onClick={exportData}>
+              <Download size={14} /> Verileri indir
+            </button>
+          </div>
+        }
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -295,9 +322,14 @@ export default function ProgressPage() {
                 {report.totals.sessions} oturum. Rapor öğrenci adıyla birlikte yazdırılabilir.
               </p>
             </div>
-            <button className="btn-secondary text-xs" onClick={() => window.print()} aria-label="İlerleme raporunu yazdır">
-              <Printer size={14} /> Yazdır
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button className="btn-secondary text-xs" onClick={() => window.print()} aria-label="İlerleme raporunu yazdır">
+                <Printer size={14} /> Yazdır
+              </button>
+              <Link to="/sertifika" className="btn-primary text-xs">
+                <Award size={14} /> Seviye belgesi
+              </Link>
+            </div>
           </div>
           <div className="mt-3 grid gap-2 text-[11px] leading-relaxed text-slate-600 sm:grid-cols-2">
             <p>

@@ -11,6 +11,8 @@ import LearningPath from './pages/LearningPath'
 import Puhekieli from './pages/Puhekieli'
 import Cases from './pages/Cases'
 import CaseDrills from './pages/CaseDrills'
+import VerbDrills from './pages/VerbDrills'
+import Certificate from './pages/Certificate'
 import Grammar from './pages/Grammar'
 import GrammarLesson from './pages/GrammarLesson'
 import Vocabulary from './pages/Vocabulary'
@@ -76,6 +78,7 @@ export default function App() {
           <Route path="/dilbilgisi/:id" element={<GrammarLesson />} />
           <Route path="/hal-ekleri" element={<Cases />} />
           <Route path="/hallinnat" element={<CaseDrills />} />
+          <Route path="/fiil-cekimleri" element={<VerbDrills />} />
           <Route path="/kelime" element={<Vocabulary />} />
           <Route path="/dinleme" element={<Listening />} />
           <Route path="/telaffuz" element={<Pronunciation />} />
@@ -88,6 +91,7 @@ export default function App() {
           <Route path="/vatandaslik" element={<Citizenship />} />
           <Route path="/ogretmen" element={<Tutor />} />
           <Route path="/ilerleme" element={<ProgressPage />} />
+          <Route path="/sertifika" element={<Certificate />} />
           <Route path="/ayarlar" element={<SettingsPage />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="*" element={<Dashboard />} />

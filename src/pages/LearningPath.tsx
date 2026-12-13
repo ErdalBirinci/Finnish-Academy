@@ -191,9 +191,12 @@ export default function LearningPath() {
           <Lock size={15} className="text-slate-400" /> Seviye ve sertifika hakkında
         </h2>
         <p className="mt-2 text-xs leading-relaxed text-slate-600">
-          Platform, seviye tamamlama sertifikası üretir; bu belge yalnızca çalışmanızı belgeler ve resmi bir dil yeterlilik belgesi
-          değildir. Resmi dil yeterliliği için YKI (Yleinen kielitutkinto) sertifikası gerekir. YKI sınavı ve Finlandiya
-          vatandaşlığı dil koşulları için resmi kaynakları (oph.fi, migri.fi) doğrulayın.
+          Platform, çalışmanızı belgeleyen yazdırılabilir bir seviye tamamlama belgesi üretir. Bu belge resmi bir dil yeterlilik
+          belgesi değildir. Resmi dil yeterliliği için YKI (Yleinen kielitutkinto) sertifikası gerekir. YKI sınavı ve Finlandiya
+          vatandaşlığı dil koşulları için resmi kaynakları (oph.fi, migri.fi) doğrulayın.{' '}
+          <Link to="/sertifika" className="font-semibold text-finland-700 hover:underline">
+            Belgeyi aç
+          </Link>
         </p>
         <SuccessNote>
           Öğrenme planınız haftalık olarak güncellenir: zorlandığınız konular tekrar listesine eklenir, başarılı olduğunuz konularda

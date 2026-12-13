@@ -45,6 +45,18 @@ export default function MistakeNotebook() {
       .sort((a, b) => b.due - a.due || b.items.length - a.items.length)
   }, [data.mistakeLog])
 
+  /** Tek konudan hedefli tekrar: en eski ve en az tekrar edilmis sorular once. */
+  const startTopicSession = (source: string) => {
+    const items = data.mistakeLog
+      .filter((item) => item.source === source)
+      .sort((a, b) => (a.due ?? '').localeCompare(b.due ?? '') || a.reviewedCount - b.reviewedCount)
+      .slice(0, SESSION_SIZE)
+    if (!items.length) return
+    wrongIds.current = new Set()
+    setSummary(null)
+    setSession(items)
+  }
+
   const startSession = (onlyDue = true) => {
     const queue = onlyDue
       ? buildReviewQueue(data.mistakeLog, undefined, SESSION_SIZE)
@@ -192,6 +204,12 @@ export default function MistakeNotebook() {
                       <span className="chip border-amber-200 bg-amber-50 text-amber-800">{group.due} bugün</span>
                     )}
                     <span className="chip border border-frost bg-slate-50 text-slate-600">{group.items.length} soru</span>
+                    <button
+                      className="text-[11px] font-semibold text-finland-700 hover:underline"
+                      onClick={() => startTopicSession(group.source)}
+                    >
+                      Bu konudan çöz
+                    </button>
                   </div>
                 </div>
                 <ul className="mt-3 divide-y divide-frost">

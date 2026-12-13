@@ -12,6 +12,7 @@ import type { CEFR } from '../types'
 import { Card, PageHeader, SuccessNote } from '../components/ui'
 import { BackupSnapshots } from '../components/BackupSnapshots'
 import { FileSyncCard } from '../components/FileSyncCard'
+import { TransferCard } from '../components/TransferCard'
 import { isFileSyncFresh, syncMeta } from '../lib/filesync'
 import { StorageHealthCard } from '../components/StorageHealthCard'
 import { AccessibilityCard } from '../components/AccessibilityCard'
@@ -318,6 +319,7 @@ export default function SettingsPage() {
         </summary>
         <div className="mt-4 space-y-5">
           <FileSyncCard />
+          <TransferCard />
           <BackupSnapshots />
 
       <StorageHealthCard />

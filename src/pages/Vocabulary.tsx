@@ -7,10 +7,12 @@ import { allStudyWords, customWordId } from '../lib/vocab'
 import { downloadCsv, parseCards } from '../lib/anki'
 import type { CEFR, VocabWord } from '../types'
 import { SpeakButton } from '../components/AudioPlayer'
+import { ClozeDrill } from '../components/ClozeDrill'
+import { buildClozeSession, type ClozeQuestion } from '../lib/cloze'
 import { Card, EmptyState, LevelBadge, PageHeader, ProgressBar, Tabs } from '../components/ui'
 import { PrintPages, type PrintBlock } from '../components/PrintPages'
 
-type View = 'topics' | 'cards' | 'favorites' | 'difficult'
+type View = 'topics' | 'cards' | 'cloze' | 'favorites' | 'difficult'
 
 export default function Vocabulary() {
   const { data, recordWord, toggleFavorite, toggleDifficult, addCustomWord, removeCustomWord } = useAcademy()
@@ -32,6 +34,8 @@ export default function Vocabulary() {
   const [direction, setDirection] = useState<'fi-tr' | 'tr-fi'>('fi-tr')
   const [typed, setTyped] = useState('')
   const [typedResult, setTypedResult] = useState<boolean | null>(null)
+  const [clozeSession, setClozeSession] = useState<ClozeQuestion[] | null>(null)
+  const [clozeSummary, setClozeSummary] = useState<{ score: number; total: number } | null>(null)
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -76,6 +80,15 @@ export default function Vocabulary() {
     const ok = similarity(typed, card.fi) >= 0.85
     setTypedResult(ok)
     setFlipped(true)
+  }
+
+  // Bağlam oturumu: önce seviyedeki kelimeler, yetmezse tüm liste kullanılır.
+  const startCloze = () => {
+    const atLevel = studyWords.filter((w) => w.level === data.profile.level)
+    const first = buildClozeSession(atLevel.length ? atLevel : studyWords, 10)
+    setClozeSession(first.length ? first : buildClozeSession(studyWords, 10))
+    setClozeSummary(null)
+    setView('cloze')
   }
 
   const ankiPreview = useMemo(() => (ankiText.trim() ? parseCards(ankiText) : null), [ankiText])
@@ -214,6 +227,7 @@ export default function Vocabulary() {
         tabs={[
           { id: 'topics', label: 'Kelime listesi', count: vocabWords.length },
           { id: 'cards', label: 'Kart çalış' },
+          { id: 'cloze', label: 'Bağlam' },
           { id: 'favorites', label: 'Favoriler', count: favorites.length },
           { id: 'difficult', label: 'Zor kelimeler', count: difficult.length },
         ]}
@@ -379,6 +393,49 @@ export default function Vocabulary() {
             </button>
           </div>
         </Card>
+      )}
+
+      {view === 'cloze' && (
+        <div className="mx-auto max-w-2xl">
+          {clozeSession && clozeSession.length > 0 ? (
+            <>
+              {clozeSummary && (
+                <p className="mb-3 text-center text-xs font-semibold text-slate-500">
+                  Son oturum: {clozeSummary.score}/{clozeSummary.total} doğru
+                </p>
+              )}
+              <ClozeDrill
+                questions={clozeSession}
+                onAnswer={(wordId, correct) => recordWord(wordId, correct)}
+                onFinish={(score, total) => setClozeSummary({ score, total })}
+              />
+              <div className="mt-3 flex justify-center gap-2">
+                <button className="btn-secondary text-xs" onClick={startCloze}>
+                  Yeni sorular
+                </button>
+                <button className="btn-ghost text-xs" onClick={() => setClozeSession(null)}>
+                  Oturumu bitir
+                </button>
+              </div>
+            </>
+          ) : (
+            <Card className="text-center">
+              <h2 className="text-sm font-bold text-finland-950">Cümle içinde kelime</h2>
+              <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-slate-500">
+                Kelimeyi Türkçe anlamından değil, Fince cümledeki yerinden tanıyın. Her soruda örnek cümlede bir boşluk
+                var; doğru kelimeyi seçin.
+              </p>
+              {clozeSession && clozeSession.length === 0 && (
+                <p className="mt-2 text-xs font-semibold text-rose-600">
+                  Seçilen kelimelerde kullanılabilir örnek cümle bulunamadı.
+                </p>
+              )}
+              <button className="btn-primary mt-4 text-xs" onClick={startCloze}>
+                10 soruluk oturum başla
+              </button>
+            </Card>
+          )}
+        </div>
       )}
 
       {view === 'topics' && (

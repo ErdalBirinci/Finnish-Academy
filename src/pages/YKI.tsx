@@ -7,6 +7,9 @@ import { Quiz } from '../components/Quiz'
 import { AudioPlayer, SpeakButton } from '../components/AudioPlayer'
 import { Card, LevelBadge, PageHeader, ProgressBar, SkillBars } from '../components/ui'
 import { aggregateExam } from '../lib/exam'
+import { citizenshipReady, levelAdvice, levelLabel, skillLevel } from '../lib/examLevel'
+import { productionTasksFor } from '../data/yki-tasks'
+import { ProductionSection } from '../components/ProductionSection'
 import { PrintPages, type PrintBlock } from '../components/PrintPages'
 
 const skillLabels: Record<ExamSkill, string> = {
@@ -82,8 +85,18 @@ export default function YKI() {
     }
   }
 
+  // Yazma ve konusma bolumlerine serbest uretim gorevlerini ekle.
+  const withProductionTasks = (exam: Exam): Exam => ({
+    ...exam,
+    sections: exam.sections.map((s) =>
+      s.skill === 'writing' || s.skill === 'speaking'
+        ? { ...s, tasks: productionTasksFor(exam.id, s.skill) }
+        : s,
+    ),
+  })
+
   const startExam = (exam: Exam) => {
-    setActiveExam(exam)
+    setActiveExam(withProductionTasks(exam))
     setSectionIdx(0)
     setResults({})
     setReport(null)
@@ -127,7 +140,8 @@ export default function YKI() {
           </p>
           <p className="print-note">
             Bu deneme Finnish Academy tarafından üretilmiş özgün bir alıştırmadır; resmî YKI sınavı değildir ve resmî belge yerine
-            geçmez. Dinleme bölümünün ses kaydı uygulamadadır; bu kâğıt sınav provası içindir.
+            geçmez. Dinleme bölümünün ses kaydı uygulamadadır; bu kâğıt sınav provası içindir. Yazma ve konuşma bölümlerinde kâğıt
+            üzerindeki çoktan seçmeli görevler hızlı tekrar içindir; uygulamada serbest üretim görevi yapılır.
           </p>
         </div>
       ),
@@ -259,6 +273,35 @@ export default function YKI() {
                 }))}
               />
             </div>
+            <div className="mt-5">
+              <h2 className="mb-3 text-sm font-bold">YKI beceri düzeyi (1–6)</h2>
+              <ul className="grid gap-2 sm:grid-cols-2">
+                {(Object.keys(report.bySkill) as ExamSkill[]).map((k) => {
+                  const row = report.bySkill[k]
+                  const percent = row.total ? Math.round((row.score / row.total) * 100) : 0
+                  const level = skillLevel(percent)
+                  return (
+                    <li key={k} className="rounded-xl border border-frost p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-slate-700">{skillLabels[k]}</span>
+                        <span
+                          className={`rounded-lg px-2 py-0.5 text-[11px] font-bold ${
+                            citizenshipReady(level) ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'
+                          }`}
+                        >
+                          {levelLabel(level)}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11px] leading-relaxed text-slate-500">{levelAdvice(level)}</p>
+                    </li>
+                  )
+                })}
+              </ul>
+              <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+                YKI her beceriye 1–6 arası düzey verir. Vatandaşlık için yaygın eşik B1 = 3'tür. Bu eşleme yüzdeye göre yapılan
+                bir tahmindir; resmî YKI sonucu değildir.
+              </p>
+            </div>
             <div className="mt-5 rounded-xl border border-finland-100 bg-finland-50/60 p-4">
               <h3 className="text-xs font-bold text-finland-900">Önerilen çalışma planı</h3>
               <ul className="mt-2 space-y-1 text-xs text-finland-900/90">
@@ -303,7 +346,13 @@ export default function YKI() {
           backTo="/yki"
           kicker={`${activeExam.name} · Bölüm ${sectionIdx + 1}/${activeExam.sections.length}`}
           title={`${skillLabels[section.skill]} bölümü`}
-          subtitle={section.instructions}
+          subtitle={
+            section.tasks && section.tasks.length > 0
+              ? `${section.tasks.length} görev · ${
+                  section.skill === 'writing' ? 'yazılı cevap ve yerel değerlendirme' : 'en fazla 60 saniye kayıt ve kontrol listesi'
+                } · Bu bölüm resmî YKI değildir.`
+              : section.instructions
+          }
           action={
             <div className="card flex items-center gap-2 px-4 py-2.5">
               <Clock size={16} className={timeLeft < 120 ? 'text-rose-500' : 'text-finland-600'} />
@@ -348,16 +397,25 @@ export default function YKI() {
           </Card>
         )}
 
-        <Quiz
-          key={section.id}
-          exercises={section.questions}
-          title={`${skillLabels[section.skill]} bölümü`}
-          finishLabel="Bölümü bitir"
-          onWrong={(exercise) =>
-            recordMistakeItem(`YKI · ${activeExam.name} · ${skillLabels[section.skill]}`, '/yki', exercise)
-          }
-          onComplete={onSectionComplete}
-        />
+        {section.tasks && section.tasks.length > 0 ? (
+          <ProductionSection
+            key={section.id}
+            tasks={section.tasks}
+            skill={section.skill === 'speaking' ? 'speaking' : 'writing'}
+            onComplete={onSectionComplete}
+          />
+        ) : (
+          <Quiz
+            key={section.id}
+            exercises={section.questions}
+            title={`${skillLabels[section.skill]} bölümü`}
+            finishLabel="Bölümü bitir"
+            onWrong={(exercise) =>
+              recordMistakeItem(`YKI · ${activeExam.name} · ${skillLabels[section.skill]}`, '/yki', exercise)
+            }
+            onComplete={onSectionComplete}
+          />
+        )}
       </div>
     )
   }
@@ -412,6 +470,7 @@ export default function YKI() {
                 <li>4 bölüm · {questions} görev</li>
                 <li>Toplam süre: ~{mins} dakika</li>
                 <li>Dinleme, okuma, yazma, konuşma</li>
+                <li>Yazma ve konuşma: serbest üretim görevi</li>
               </ul>
               <button className="btn-primary mt-4 w-full text-xs" onClick={() => startExam(exam)}>
                 <Play size={13} /> Denemeyi başlat

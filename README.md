@@ -121,7 +121,7 @@ npm run validate   # içerik bütünlüğü: id tekilliği, cevap/seçenek tutar
 npm run build      # TypeScript + üretim derlemesi
 ```
 
-Birim testleri: `npm test` (Vitest, 163 test). Yedek doğrulama, hesap ayrımı, çok
+Birim testleri: `npm test` (Vitest, 211 test). Yedek doğrulama, hesap ayrımı, çok
 hesaplı yedek, otomatik kopyalar, depolama onarımı, erişilebilirlik, Anki/CSV,
 odak sayacı, seri dondurma, hata zamanlaması ve sınav planı test edilir.
 Tarayıcı uçtan uca testi yoktur.
@@ -153,7 +153,24 @@ Tarayıcı uçtan uca testi yoktur.
 - **Odak zamanlayıcısı:** Üst çubukta 15/25/45 dakikalık oturum; bitince istenirse
   günlük oturuma eklenir.
 - **Aralıklı tekrar:** Hata defteri SM-2 benzeri aralık kullanır; vatandaşlık
-  soruları için ayrı Leitner tekrarı vardır.
+  soruları için ayrı Leitner tekrarı vardır. Her konu başlığından hedefli tekrar
+  oturumu başlatılır.
+- **Fiil çekimi laboratuvarı:** `/fiil-cekimleri` adresinde fiil tipleri 1–6,
+  kişi ekleri, geçmiş zaman ve olumsuz çekim için 67 soruluk havuz; 10 soruluk
+  oturum ve Türkçe açıklama.
+- **YKI üretim görevleri:** Yazma ve konuşma bölümleri artık çoktan seçmeli
+  değil. Yazmada serbest metin yerel olarak değerlendirilir; konuşmada 60 saniye
+  kayıt, kontrol listesi ve örnek cevap vardır.
+- **Beceri düzeyi:** YKI raporu her beceriyi 1–6 düzeyine çevirir ve vatandaşlık
+  için yaygın B1 (3) eşiğini gösterir.
+- **Bağlam kartları:** Kelime sayfasında örnek cümlede boşluk doldurma oturumu.
+- **Aktarım kodu:** Ayarlar'dan ilerleme tek metin koda yazılır; isteğe bağlı
+  şifre ile AES-GCM kullanılır. Telefon ile bilgisayar arasında bulut gerekmez.
+- **Haftalık paylaşım kartı:** İlerleme sayfası haftalık özeti PNG olarak indirir.
+- **Seviye belgesi:** `/sertifika` adresinde yazdırılabilir çalışma belgesi.
+- **Hızlı kurulum:** İlk açılışta hedef, sınav tarihi ve seviye üç adımda sorulur.
+- **Sorun bildir:** Her alıştırmanın altında içerik bildirimi; kayıt cihazda tutulur,
+  GitHub konusu taslağı açılabilir.
 - **Telaffuz geri bildirimi:** Konuşulan metin kelime kelime karşılaştırılır;
   eksik ve yakın kelimeler işaretlenir, Türkçe ipucu verilir.
 - **Beceri ustalığı ve rapor:** İlerleme sayfasında altı beceri çubuğu, hedefe
@@ -166,7 +183,14 @@ Tarayıcı uçtan uca testi yoktur.
 
 ## Bilinen sınırlar
 
-- Cihazlar arası otomatik eşitleme yoktur; ilerleme yedek dosyasıyla taşınır.
+- Cihazlar arası otomatik eşitleme yoktur; ilerleme yedek dosyası veya aktarım
+  koduyla taşınır.
+- Kelime ve örnek cümleler için hazır ses kaydı yoktur; sesli okuma tarayıcının
+  `fi-FI` ses paketine bağlıdır.
+- İçerik hacmi 480 kelime ve 45 derstir. Yol haritasındaki B1 hedefi (1600 kelime)
+  için genişletme sürüyor.
+- YKI üretim bölümlerinde deneme başına 2 yazma ve 2 konuşma görevi vardır;
+  gerçek sınavda görev sayısı daha yüksektir.
 - Yönetici paneli içerik envanteri ve soru bankası denetimi sunar; tarayıcı içinden
   ders düzenleme/yayın durumu (taslak → inceleme → yayın) henüz yoktur. İçerik
   kaynak dosyada düzenlenip yeniden derlenir.

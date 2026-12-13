@@ -155,6 +155,24 @@ export interface WritingTask {
 
 export type ExamSkill = 'listening' | 'reading' | 'writing' | 'speaking'
 
+/** YKI yazma ve konusma bolumlerinde serbest uretim gorevi. */
+export interface ProductionTask {
+  id: string
+  skill: 'writing' | 'speaking'
+  title: string
+  /** Turkce gorev yonergesi */
+  promptTr: string
+  /** Fince baglam cumlesi veya durum */
+  contextFi?: string
+  minWords?: number
+  maxWords?: number
+  /** Ogrencinin kendi cevabini kontrol edecegi olcutler (Turkce). */
+  checklist: string[]
+  /** Ornek cevap. Konusmada dinlenebilir, yazmada karsilastirilir. */
+  modelAnswerFi: string
+  modelAnswerTr?: string
+}
+
 export interface ExamSection {
   id: string
   skill: ExamSkill
@@ -163,6 +181,8 @@ export interface ExamSection {
   instructions: string
   timeLimitSec: number
   questions: Exercise[]
+  /** Doluysa bolum coktan secmeli yerine uretim goreviyle calisilir. */
+  tasks?: ProductionTask[]
 }
 
 export interface Exam {

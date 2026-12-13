@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
@@ -38,9 +39,11 @@ import {
 } from '../lib/stats'
 import { Card, LevelBadge, ProgressBar, ScoreBadge, SkillBars, Stat } from '../components/ui'
 import { isFileSyncFresh, syncMeta } from '../lib/filesync'
+import { OnboardingWizard, shouldShowOnboarding } from '../components/OnboardingWizard'
 
 export default function Dashboard() {
   const { data, account, markBackupDownloaded } = useAcademy()
+  const [showOnboarding, setShowOnboarding] = useState(() => shouldShowOnboarding(data.profile.placed))
   // Bulut klasörüne bağlı dosya güncelse ayrıca yedek indirme hatırlatması gerekmez.
   const backupDue = shouldRemindBackup(data) && !isFileSyncFresh(syncMeta())
   const handleBackup = () => {
@@ -91,6 +94,8 @@ export default function Dashboard() {
           </div>
         </div>
       </section>
+
+      {showOnboarding && <OnboardingWizard onClose={() => setShowOnboarding(false)} />}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Günlük hedef" value={`${todayMinutes}/${goal} dk`} hint={todayMinutes >= goal ? 'Hedef tamamlandı' : `${goal - todayMinutes} dakika kaldı`} icon={<Target size={16} />} />
